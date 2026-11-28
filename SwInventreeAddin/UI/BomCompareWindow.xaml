@@ -198,26 +198,21 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- Hatched fill for a SolidWorks revision that exists in the BOM row
-                 context but could not be read from the component. Distinct from
-                 a truly blank revision, which stays unfilled. -->
-            <DrawingBrush x:Key="BomUnreadableRevisionHatch"
-                          TileMode="Tile" Viewport="0,0,6,6" ViewportUnits="Absolute">
-                <DrawingBrush.Drawing>
-                    <GeometryDrawing>
-                        <GeometryDrawing.Pen>
-                            <Pen Brush="{StaticResource BrushSubtle}" Thickness="1"/>
-                        </GeometryDrawing.Pen>
-                        <GeometryDrawing.Geometry>
-                            <GeometryGroup>
-                                <LineGeometry StartPoint="0,6" EndPoint="6,0"/>
-                                <LineGeometry StartPoint="-1,1" EndPoint="1,-1"/>
-                                <LineGeometry StartPoint="5,7" EndPoint="7,5"/>
-                            </GeometryGroup>
-                        </GeometryDrawing.Geometry>
-                    </GeometryDrawing>
-                </DrawingBrush.Drawing>
-            </DrawingBrush>
+            <!-- Unreadable revision is unknown, not a true blank: the neutral
+                 grey question mark keeps it distinct without the visual noise
+                 of a filled cell. -->
+            <Style x:Key="BomUnreadableRevisionMarkerStyle" TargetType="TextBlock">
+                <Setter Property="Text" Value="?"/>
+                <Setter Property="Foreground" Value="{StaticResource BrushSubtle}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="ToolTip" Value="SolidWorks revision could not be read"/>
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding SwRevisionUnreadable}" Value="True">
+                        <Setter Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -418,18 +413,11 @@
                                         <Setter Property="Background" Value="{StaticResource BrushBomColSw}"/>
                                     </Style>
                                 </DataGridTemplateColumn.HeaderStyle>
-                                <DataGridTemplateColumn.CellStyle>
-                                    <Style TargetType="DataGridCell" BasedOn="{StaticResource BomCellStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SwRevisionUnreadable}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource BomUnreadableRevisionHatch}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGridTemplateColumn.CellStyle>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
+                                            <TextBlock Style="{StaticResource BomUnreadableRevisionMarkerStyle}"
+                                                       Margin="0,0,3,0"/>
                                             <TextBlock Style="{StaticResource BomRevisionMarkerStyle}"/>
                                             <TextBlock Text="{Binding SwRevision}"
                                                        Style="{StaticResource BomCellTextStyle}"
