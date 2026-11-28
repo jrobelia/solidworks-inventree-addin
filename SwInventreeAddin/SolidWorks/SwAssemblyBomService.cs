@@ -68,7 +68,10 @@ namespace SwInventreeAddin.SolidWorks
                 bool revisionExpected = !string.IsNullOrEmpty(mapping.RevisionProperty);
                 try
                 {
-                    var components = (object[])bomTable.GetComponents2(row, "");
+                    // GetComponents2 is configuration-addressed and can return no components
+                    // for the displayed row on top-level BOMs; the row-level lookup matches
+                    // the table row BOM Compare is already reading.
+                    var components = (object[])bomTable.GetComponents(row);
                     if (components?.Length > 0 && components[0] is IComponent2 comp)
                     {
                         var model = comp.GetModelDoc2() as IModelDoc2;
