@@ -117,10 +117,12 @@ if kind == "devin":
                  "artifact": str((directory / "evidence.txt").relative_to(Path(job["ticket_dir"]))).replace("\\", "/"),
                  "reason": "Open SolidWorks and check Fetch" if item["kind"] == "host" else ""}
                 for item in job["criteria"]] if phase == "verify" else []
+    carried = [{"id": row["id"], "status": "reopened" if status == "findings" else "confirmed",
+                "reason": "Fetch correction checked"} for row in job.get("carried", [])] if phase.startswith("review-") else []
     result = {"version": 1, "ticket": job["ticket"], "phase": phase, "round": job["round"],
               "attempt": job["attempt"], "input_head": job["input_head"], "head": head,
               "status": status, "reason": "hitl-required: decide the seam" if status == "blocked" else "",
-              "report": "report.md", "findings": findings, "criteria": criteria}
+              "report": "report.md", "findings": findings, "criteria": criteria, "carried": carried}
     if scenario == "wrong-head":
         result["head"] = "0" * 40
     if scenario == "empty-report":

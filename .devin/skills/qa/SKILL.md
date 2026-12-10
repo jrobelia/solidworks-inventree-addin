@@ -99,6 +99,10 @@ After orienting, produce a short internal summary of the changed areas:
 
 Do not paste the raw file list or diff hunks into user-facing text. Use the domain-area summary to justify additional Test Groups and edge cases, in domain language only.
 
+### Verification handoff
+
+When the orientation material includes an AFK verification report, or PR sections covering acceptance criteria and changed GUI flows or edge cases, extract every host-pending row and host-visible acceptance item before drafting steps. Treat each one as a draft step with its prerequisites, action, and expected result — never as a passed check. Use automated and visual evidence to narrow duplicate low-risk checks, not to skip host-only behavior. Reconcile the handoff against the issues and diff, then add any missing changed surface.
+
 ### Run folder
 
 Once the pass's anchor is known, create `.scratch/qa/<run>/`, where `<run>` is `pr-<N>` when oriented from a PR, `issue-<N>` when oriented from issues (first issue number when several), or the branch slug when oriented from the diff. The folder holds the approved plan (`plan.md`) and the findings ledger (`findings.md`) — see [FINDINGS.md](FINDINGS.md). Together they make the pass resumable: a session that stops mid-walk, for a fix-now or anything else, restarts from the ledger.
@@ -128,9 +132,9 @@ If the change touches the **Task Pane**, a **dialog**, a **control**, or a **dat
 
 ### Present for approval
 
-Present the plan once, using the **compact format** in [TEST-PLAN.md](TEST-PLAN.md): group titles and step titles only. The full step detail (preconditions, action, expected) belongs in the detailed format and is used during the walk or when the user asks to expand. Print the compact plan in the chat response first, then ask the user to reply with approve/edit/merge/split/reorder/expand — one approval covers grouping and steps together; on a merge or split reply, regenerate the affected steps and re-present the compact plan. Do not use `ask_user_question` for long plan approvals — the question dialog can hide the previous chat and make the plan hard to review.
+Present the plan once, using the **compact format** in [TEST-PLAN.md](TEST-PLAN.md): group titles and step titles only. The full step detail (preconditions, action, expected) belongs in the detailed format and is used during the walk or when the user asks to expand. Print the compact plan in the chat response first, then ask the user to reply with approve/edit/merge/split/reorder/expand — one approval covers grouping and steps together; on a merge or split reply, regenerate the affected steps and re-present the compact plan. Do not use `ask_user_question` for long plan approvals — the question dialog can hide the previous chat and make the plan hard to review. When the plan has observation-only groups, offer step-by-step or group-at-a-time walk mode; step-by-step is the default and only the user chooses group mode.
 
-Write the approved plan to `<run>/plan.md` so the walk can resume from it.
+Write the approved plan and chosen walk mode to `<run>/plan.md` so the walk can resume from it.
 
 ## 3. Preflight
 
@@ -144,7 +148,9 @@ Before presenting the first step, print the Severity Guide table from [CHECKLIST
 
 ### Present one step at a time
 
-Present one step at a time from the approved plan. Put the full step (preconditions, action, and expected result) directly in the `question` field of `ask_user_question`, because a separate assistant message may render in the IDE's thoughts area instead of the chat panel.
+Step-by-step is the default. Present one step at a time from the approved plan. Put the full step (preconditions, action, and expected result) directly in the `question` field of `ask_user_question`, because a separate assistant message may render in the IDE's thoughts area instead of the chat panel.
+
+Use group-at-a-time only when the user chose it for a group whose steps are observation-only and independent. Never group a step that writes to InvenTree, changes a SolidWorks document, depends on a prior step, or retests a failure. Present the group's steps in one question using the group format in [TEST-PLAN.md](TEST-PLAN.md). An answer other than all-pass returns that group to step-by-step so severity and evidence stay exact.
 
 Number the steps with a running counter `k/M`: `k` is the step's position in the walk and `M` is the total step count across all groups. The counter tells the user where they are and how many steps remain — skipping a step still advances `k`, so `M` never changes mid-walk. Fix-now pauses resume on the same `k`.
 

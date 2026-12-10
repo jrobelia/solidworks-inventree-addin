@@ -15,6 +15,8 @@ import signal
 import math
 import uuid
 
+import usage_report
+
 PACKAGE = Path(__file__).resolve().parents[1]
 
 
@@ -368,8 +370,12 @@ EXECUTION ENVIRONMENT — this session is tool-permissioned and hook-guarded:
 RESULT SKELETON — copy the identity fields from THIS job.json verbatim:
 {"version": 1, "ticket": <job.ticket>, "phase": "<job.phase>", "round": <job.round>,
  "attempt": <job.attempt>, "input_head": "<job.input_head>", "head": "<git rev-parse HEAD>",
- "status": "clean|findings|blocked", "report": "report.md", "findings": [], "criteria": []}
+ "status": "clean|findings|blocked", "report": "report.md", "findings": [], "criteria": [], "carried": []}
 - findings entries: {"id": "...", "anchor": "path:line", "correction": "..."}
+- status consistency: clean requires findings []; findings requires a non-empty array and is
+  invalid for implement/repair. Implement/repair return clean committed work or blocked.
+- review only: carried echoes every job carried id as {"id": "<id>", "status": "confirmed|reopened", "reason": "..."};
+  clean requires every carried item confirmed. A reopened item also needs a finding.
 - verify only: criteria echoes every job criterion id as
   {"id": "<AC id>", "status": "automated|visual|host-pending|not-applicable|not-proven",
    "artifact": "<path relative to ticket_dir>", "reason": "<why, when unexercised>"}
@@ -582,6 +588,55 @@ class Loop:
             raise Blocked("Commit moved during deterministic verification")
         return {"head": head, "passed": len(rows) == 2 and all(row["exit_code"] == 0 for row in rows), "logs": rows}
 
+    def clean_review_pair(self, approved, ticket):
+        reviews = ticket.get("reviews", {})
+        checks = ticket.get("checks") or {}
+        head = ticket.get("head")
+        if not head or not checks.get("passed") or checks.get("head") != head:
+            return False
+        pair = [reviews.get("review-spec"), reviews.get("review-standards")]
+        clean_pair = all(result and result.get("status") == "clean" and not result.get("findings")
+                         and result.get("head") == head for result in pair)
+        if not clean_pair:
+            return False
+        return True
+
+    def synthesize_clean_adjudication(self, approved, ticket, round_number):
+        worktree = Path(ticket["worktree"])
+        clean(worktree)
+        head = git(worktree, "rev-parse", "HEAD")
+        checks = ticket.get("checks") or {}
+        reviews = ticket.get("reviews", {})
+        pair = [reviews.get("review-spec"), reviews.get("review-standards")]
+        if not self.clean_review_pair(approved, ticket) or head != ticket.get("head") or checks.get("head") != head:
+            raise Blocked("Recorded clean-review evidence is stale")
+        for result in pair:
+            report = Path(result["report_path"])
+            if not report.is_file() or file_hash(report) != result["report_hash"]:
+                raise Blocked("Recorded clean-review report is missing or changed")
+        directory = (self.directory / str(approved["number"]) / "adjudications"
+                     / ("clean-r" + str(round_number) + "-" + uuid.uuid4().hex[:8]))
+        directory.mkdir(parents=True, exist_ok=False)
+        lines = ["# Clean review adjudication", "",
+                 "Both independent review axes returned clean for the same exercised commit.",
+                 "The deterministic gate is green and neither machine-readable verdict carries findings.",
+                 "Every active carried item was explicitly confirmed by both review axes.",
+                 "No adjudication decision remained, so the driver advanced without a model session.", "",
+                 "| Evidence | Commit | Report SHA-256 |", "| --- | --- | --- |"]
+        for label, result in (("Spec review", pair[0]), ("Standards review", pair[1])):
+            lines.append("| " + label + " | `" + result["head"] + "` | `" + result["report_hash"] + "` |")
+        lines += ["| Deterministic gate | `" + checks["head"] + "` | green |", "",
+                  "This record is bookkeeping only. It does not merge the ticket, certify SolidWorks QA,",
+                  "or replace evidence verification."]
+        (directory / "report.md").write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+        result = {"version": 1, "ticket": approved["number"], "phase": "adjudicate", "round": round_number,
+                  "attempt": 0, "input_head": head, "head": head, "status": "clean", "reason": "",
+                  "report": "report.md", "findings": [], "criteria": [], "source": "driver-clean-review-pair"}
+        save(directory / "result.json", result)
+        result["report_path"], result["report_hash"] = str(directory / "report.md"), file_hash(directory / "report.md")
+        self.log(f"#{approved['number']} adjudicate r{round_number} skipped — both review axes clean @ {head[:12]}")
+        return result
+
     def worktree(self, approved, ticket):
         path = Path(ticket["worktree"]).resolve()
         expected = (self.root / ".worktrees/afk-loop" / self.state["run"] / ("issue-" + str(approved["number"]))).resolve()
@@ -670,6 +725,20 @@ class Loop:
             raise InvalidResult("Findings require ids, anchors, and settled corrections")
         if result["status"] == "blocked":
             raise Blocked(result.get("reason") or "Worker reported an unnamed blocker")
+        carried = result.get("carried")
+        if not isinstance(carried, list):
+            raise InvalidResult("Worker carried confirmations must be an array")
+        expected_carried = {row["id"] for row in job.get("carried", [])}
+        actual_carried = {row.get("id"): row for row in carried if isinstance(row, dict)}
+        if job["phase"].startswith("review-"):
+            if set(actual_carried) != expected_carried or len(actual_carried) != len(carried):
+                raise InvalidResult("Review did not account for every carried finding exactly once")
+            if any(row.get("status") not in {"confirmed", "reopened"} or not row.get("reason") for row in carried):
+                raise InvalidResult("Carried findings require confirmed/reopened status and a reason")
+            if result["status"] == "clean" and any(row["status"] != "confirmed" for row in carried):
+                raise InvalidResult("Clean review cannot leave a carried finding reopened")
+        elif carried:
+            raise InvalidResult("Only review phases return carried confirmations")
         if job["phase"] == "verify":
             expected = {row["id"]: row for row in job["criteria"]}
             actual = {row.get("id"): row for row in result["criteria"]}
@@ -724,7 +793,7 @@ class Loop:
                    "spec_file": str(spec_path),
                    "package_dir": str(PACKAGE), "contracts": str(PACKAGE / "contracts.md"),
                    "criteria": approved["criteria"], "seam": approved["seam"], "snapshot": approved["snapshot"],
-                   "findings": ticket.get("findings", []), "checks": ticket.get("checks"),
+                   "findings": ticket.get("findings", []), "carried": ticket.get("carried", []), "checks": ticket.get("checks"),
                    "reviews": ticket.get("reviews", {}), "previous_verification": ticket.get("verification"),
                    "policy_outside": str(self.directory / "outside-policy-probe.txt"),
                    "salvage": salvage, "writable": phase in {"implement", "repair", "policy"} and not salvage}
@@ -960,17 +1029,26 @@ class Loop:
                     ticket["checks"] = self.check(cwd, self.directory / number / "checks" / name, ticket["head"], f"#{number}")
                     ticket["phase"] = "review-spec"
                 elif phase in {"review-spec", "review-standards", "adjudicate"}:
-                    result = self.dispatch(approved, ticket, phase, round_number)
+                    if phase == "adjudicate" and self.clean_review_pair(approved, ticket):
+                        result = self.synthesize_clean_adjudication(approved, ticket, round_number)
+                    else:
+                        result = self.dispatch(approved, ticket, phase, round_number)
                     ticket.setdefault("reviews", {})[phase] = result
+                    if phase == "adjudicate":
+                        ticket.setdefault("review_history", []).append({"round": round_number, "status": result["status"],
+                            "findings": result["findings"], "carried_before": ticket.get("carried", []),
+                            "report": result["report_path"], "report_hash": result["report_hash"]})
                     if phase != "adjudicate":
                         ticket["phase"] = "review-standards" if phase == "review-spec" else "adjudicate"
                     elif result["status"] == "clean":
                         if not ticket["checks"]["passed"]:
                             raise Blocked("A red deterministic gate cannot earn a clean adjudication")
                         ticket["findings"] = []
+                        ticket["carried"] = []
                         ticket["phase"] = "verify"
                     else:
                         ticket["findings"] = result["findings"]
+                        ticket["carried"] = [dict(row, source="adjudicate-r" + str(round_number)) for row in result["findings"]]
                         if ticket.get("post_verify"):
                             if ticket["verify_repairs"] >= self.args.verify_rounds:
                                 raise Blocked("Post-verification repair budget exhausted during confirming review")
@@ -991,6 +1069,9 @@ class Loop:
                         ticket["verify_repairs"] += 1
                         ticket["verify_round"] += 1
                         ticket["findings"] = result["findings"]
+                        ticket["carried"] = [dict(row, source="verify-r" + str(result["round"])) for row in result["findings"]]
+                        ticket.setdefault("review_history", []).append({"round": result["round"], "status": "verify-findings",
+                            "findings": result["findings"], "carried_before": [], "report": result["report_path"], "report_hash": result["report_hash"]})
                         ticket["repair_source"], ticket["phase"] = "verify", "repair"
                 else:
                     raise Blocked("Unknown checkpoint phase")
@@ -1020,6 +1101,12 @@ class Loop:
         else:
             self.log(f"Terminal #{number}: ready-for-qa @ {ticket['head']}; run /qa; claim {ticket['claim']}")
         return True
+
+    def write_usage_report(self):
+        try:
+            save(self.directory / "USAGE.json", usage_report.summarize(self.directory))
+        except Exception as error:
+            self.log("usage report unavailable: " + str(error))
 
     def verify_policy(self):
         if self.approval.get("policy_verified") is not True:
@@ -1065,6 +1152,7 @@ class Loop:
         try:
             outcomes = [self.ticket(ticket) for ticket in self.approval["tickets"]]
         except RateLimited:
+            self.write_usage_report()
             self.state["ended"] = stamp()
             self.state["status"] = "rate-limited"
             self.checkpoint()
@@ -1074,6 +1162,7 @@ class Loop:
             self.log("note: canonical checkout has uncommitted changes; the run never writes to it")
         if git(self.root, "rev-parse", "HEAD") != self.approval["base"]:
             self.log("note: canonical HEAD moved during the run; recorded evidence is unaffected")
+        self.write_usage_report()
         self.state["ended"] = stamp()
         self.state["status"] = "ready-for-qa" if all(outcomes) else "blocked"
         self.checkpoint()

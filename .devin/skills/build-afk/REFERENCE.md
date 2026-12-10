@@ -96,12 +96,7 @@ A ticket whose deliverable is analysis — documents, not a code diff — runs a
 
 ## Run retro
 
-After the final review, dispatch a read-only subagent (`build-designer` or `subagent_explore`) in the background — it needs no grant and overlaps the closeout — over the run directory — `STATUS.json`, `PROGRESS.md`, `seams/`, `reports/`. The agent **returns the report body** — it is read-only and cannot write files; the orchestrator persists the return verbatim to `reports/run-retro.md`. The report carries severity-ordered improvement candidates in the spirit of `.agents/skills/retro/SKILL.md`'s categories, plus the run-specific signals:
-
-- `blocked_kind` clusters — under-specified tickets feed back to `/to-tickets`.
-- Per-ticket fix-round counts — repeated round 4–5 escalations evidence the tier floor is wrong.
-- Parked rulings — reviewer noise or gaps in `coding-standards.md`.
-- Seam-gate escalation rate, permission denials, merge conflicts.
+After the final review, derive the routine signals in-session from `STATUS.json` and `PROGRESS.md`: `blocked_kind` clusters, per-ticket fix-round counts, parked rulings, seam-gate escalations, permission denials, merge conflicts, and infrastructure failures. Dispatch a read-only retro subagent (`build-designer` or `subagent_explore`) only when a signal needs interpretation: a blocked ticket, an infrastructure failure, a round 4–5 escalation, a permission denial, a merge conflict, repeated parked rulings, missing ledger evidence, or a maintainer request. The dispatch includes the derived signals so the agent explains anomalies instead of recounting artifacts; it runs in the background and overlaps closeout. The agent **returns the report body** — it is read-only and cannot write files; the orchestrator persists the return verbatim to `reports/run-retro.md`. A routine run with no anomaly gets its `reports/run-retro.md` written in-session from the same signals, with an empty `## Ranked fixes` section when nothing actionable surfaced. Either report carries severity-ordered improvement candidates in the spirit of `.agents/skills/retro/SKILL.md`'s categories.
 
 The report ends with a `## Ranked fixes` section — the deliverable the maintainer actually reads: a bulleted list ordered by severity, each bullet one or two plain sentences naming the fix, where it lands (file, skill, or doc), and why. No jargon the maintainer would have to decode — "the orchestrator's writes weren't verified" not "file-mediated artifact invariant gap".
 

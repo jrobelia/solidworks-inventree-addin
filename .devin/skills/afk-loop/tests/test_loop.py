@@ -132,6 +132,30 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(self.calls("devin"), [])
 
     @slow
+    def test_clean_review_pair_skips_the_adjudication_dispatch(self):
+        directory = self.prepare()
+        self.approve(directory)
+        result = self.run_loop("--run", directory.name)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("adjudicate", [phase for phase, model in self.worker_models()])
+        adjudication = self.state(directory)["tickets"]["50"]["reviews"]["adjudicate"]
+        self.assertEqual(adjudication["status"], "clean")
+        self.assertEqual(adjudication["findings"], [])
+        report = Path(adjudication["report_path"]).read_text(encoding="utf-8")
+        self.assertIn("Every active carried item was explicitly confirmed by both review axes.", report)
+        progress = (directory / "PROGRESS.md").read_text(encoding="utf-8")
+        self.assertIn("adjudicate r1 skipped", progress)
+
+    @slow
+    def test_review_findings_still_dispatch_the_adjudicator(self):
+        directory, result = self.case("review-finding")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        phases = [phase for phase, model in self.worker_models()]
+        self.assertEqual(phases.count("adjudicate"), 1)
+        adjudication = self.state(directory)["tickets"]["50"]["reviews"]["adjudicate"]
+        self.assertEqual(adjudication["status"], "clean")
+        self.assertEqual(adjudication["attempt"], 0)
+
     def test_clean_run_is_local_and_ready_for_host_qa(self):
         directory = self.prepare()
         self.approve(directory, host=True)
@@ -146,6 +170,10 @@ class LoopTests(unittest.TestCase):
         self.assertFalse(any(row["args"][:2] in (["issue", "edit"], ["pr", "create"])
                              for row in self.calls("gh")))
         self.assertEqual(self.git("status", "--porcelain"), "")
+        usage = json.loads((directory / "USAGE.json").read_text(encoding="utf-8"))
+        self.assertIn(directory.name, usage["runs"])
+        self.assertIn("step_metrics", usage["runs"][directory.name])
+        self.assertIn("usage_complete", usage["runs"][directory.name])
         progress = (directory / "PROGRESS.md").read_text(encoding="utf-8")
         self.assertIn("tickets #50", progress)
         self.assertIn("implement r1 a1 -> clean", progress)
@@ -248,7 +276,6 @@ class LoopTests(unittest.TestCase):
             ("implement", "swe-2-high"),
             ("review-spec", "swe-2-max"),
             ("review-standards", "swe-2-high"),
-            ("adjudicate", "swe-2-high"),
             ("verify", "swe-2-high"),
         ])
 
@@ -341,20 +368,18 @@ class LoopTests(unittest.TestCase):
                         MODEL_POLICY="custom-policy", MODEL_REVIEW_SPEC="custom-spec",
                         MODEL_REVIEW_STANDARDS="custom-standards", MODEL_ADJUDICATE="custom-adjudicate",
                         MODEL_VERIFY="custom-verify", MODEL_REPAIR_FINAL="custom-final")
-        directory, result = self.case("verify-finding")
-        self.assertEqual(result.returncode, 0, result.stdout)
+        directory, result = self.case("post-verify-findings")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.worker_models(), [
             ("policy", "custom-policy"),
             ("implement", "custom-impl"),
             ("review-spec", "custom-spec"),
             ("review-standards", "custom-standards"),
-            ("adjudicate", "custom-adjudicate"),
             ("verify", "custom-verify"),
             ("repair", "custom-final"),
             ("review-spec", "custom-spec"),
             ("review-standards", "custom-standards"),
             ("adjudicate", "custom-adjudicate"),
-            ("verify", "custom-verify"),
         ])
 
     @slow
@@ -623,6 +648,7 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(ticket["verify_repairs"], 1)
         self.assertEqual(ticket["verification"]["round"], 2)
         self.assertEqual(len(list((directory / "50/jobs").glob("verify-*"))), 2)
+        self.assertEqual([phase for phase, model in self.worker_models()].count("adjudicate"), 0)
         self.assertEqual([model for phase, model in self.worker_models() if phase == "repair"], ["swe-2-max"])
 
     @slow

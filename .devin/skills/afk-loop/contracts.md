@@ -2,7 +2,7 @@
 
 ## Module design
 
-The public interface is the Bash/PowerShell entry point: prepare a finite ticket set, smoke-test worker policy, execute an approved run, or resume its checkpoint. Inputs include the confirmed base, ticket snapshots, approved seams and evidence mapping, explicit ADR-reference dispositions, bounded repair budgets, model overrides, and separately approved remote effects. Outputs are checkpoint JSON, timestamped progress, pinned deterministic logs, phase reports, evidence, and optional draft PR references.
+The public interface is the Bash/PowerShell entry point: prepare a finite ticket set, smoke-test worker policy, execute an approved run, or resume its checkpoint. Inputs include the confirmed base, ticket snapshots, approved seams and evidence mapping, explicit ADR-reference dispositions, bounded repair budgets, model overrides, and separately approved remote effects. Outputs are checkpoint JSON, timestamped progress, pinned deterministic logs, phase reports, evidence, a best-effort usage summary, and optional draft PR references.
 
 The worker seam is job.json plus result.json. Production adapters are local CLI, GitHub CLI, Git, and dotnet processes. Regression adapters exercise the same entry point with stub commands and isolated real Git repositories. Deleting the driver restores worktree coordination, retries, evidence validation, and publication state to every agent prompt. Internal Python helpers own those mechanics; the two shell adapters do not duplicate them.
 
@@ -101,7 +101,9 @@ Final action: persist job_dir/result.json. Chat is not the routing channel. Use 
 
 Use the job's exact identity fields. Status is clean, findings, or blocked. Reports must be non-empty and resolve inside job_dir. An implementation/repair clean result requires a committed change and a clean worktree. Read-only phases must preserve the dispatched commit and source. Blocked names the precise missing decision, evidence, permission, or environment requirement.
 
-Findings contain distinct ids, severity, an exact anchor, the governing source, and a settled correction. Open findings go to adjudication or repair; complete dispositions and carried notes remain in reports. A fresh repair inherits the work order and files, not the implementation session's history. Both full review axes run again after a repair; no delta-review optimization is implied.
+Findings contain distinct ids, severity, an exact anchor, the governing source, and a settled correction. Open findings go to adjudication or repair; active carried findings are machine-readable job input, and complete dispositions remain in reports. A clean review result asserts that every carried ruling and standing note still has a valid anchor and reason; a re-opened item belongs in findings, not only in report prose. A fresh repair inherits the work order and files, not the implementation session's history. Both full review axes run again after a repair; no delta-review optimization is implied.
+
+When both review axes return clean for the same exercised commit, the deterministic gate is green, neither verdict carries findings, and both reviews explicitly confirm every active carried finding, the driver writes the adjudication record itself and starts evidence verification without a model adjudication session. Stale evidence, a red gate, findings, or a re-opened carried item still dispatch the adjudicator. This shortcut removes only an empty decision; it never replaces the two independent reviews or evidence verification.
 
 Verification accounts for every approved criterion exactly once:
 
