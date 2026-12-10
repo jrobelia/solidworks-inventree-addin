@@ -370,10 +370,12 @@ EXECUTION ENVIRONMENT — this session is tool-permissioned and hook-guarded:
 RESULT SKELETON — copy the identity fields from THIS job.json verbatim:
 {"version": 1, "ticket": <job.ticket>, "phase": "<job.phase>", "round": <job.round>,
  "attempt": <job.attempt>, "input_head": "<job.input_head>", "head": "<git rev-parse HEAD>",
- "status": "clean|findings|blocked", "report": "report.md", "findings": [], "criteria": []}
+ "status": "clean|findings|blocked", "report": "report.md", "findings": [], "criteria": [], "carried": []}
 - findings entries: {"id": "...", "anchor": "path:line", "correction": "..."}
 - status consistency: clean requires findings []; findings requires a non-empty array and is
   invalid for implement/repair. Implement/repair return clean committed work or blocked.
+- review only: carried echoes every job carried id as {"id": "<id>", "status": "confirmed|reopened", "reason": "..."};
+  clean requires every carried item confirmed. A reopened item also needs a finding.
 - verify only: criteria echoes every job criterion id as
   {"id": "<AC id>", "status": "automated|visual|host-pending|not-applicable|not-proven",
    "artifact": "<path relative to ticket_dir>", "reason": "<why, when unexercised>"}
@@ -597,10 +599,7 @@ class Loop:
                          and result.get("head") == head for result in pair)
         if not clean_pair:
             return False
-        if ticket.get("verify_repairs"):
-            return False
-        jobs = self.directory / str(approved["number"]) / "jobs"
-        return not any(jobs.glob("adjudicate-r*"))
+        return True
 
     def synthesize_clean_adjudication(self, approved, ticket, round_number):
         worktree = Path(ticket["worktree"])
@@ -621,7 +620,7 @@ class Loop:
         lines = ["# Clean review adjudication", "",
                  "Both independent review axes returned clean for the same exercised commit.",
                  "The deterministic gate is green and neither machine-readable verdict carries findings.",
-                 "No earlier model adjudication or verification repair carried a decision or note.",
+                 "Every active carried item was explicitly confirmed by both review axes.",
                  "No adjudication decision remained, so the driver advanced without a model session.", "",
                  "| Evidence | Commit | Report SHA-256 |", "| --- | --- | --- |"]
         for label, result in (("Spec review", pair[0]), ("Standards review", pair[1])):
@@ -726,6 +725,20 @@ class Loop:
             raise InvalidResult("Findings require ids, anchors, and settled corrections")
         if result["status"] == "blocked":
             raise Blocked(result.get("reason") or "Worker reported an unnamed blocker")
+        carried = result.get("carried")
+        if not isinstance(carried, list):
+            raise InvalidResult("Worker carried confirmations must be an array")
+        expected_carried = {row["id"] for row in job.get("carried", [])}
+        actual_carried = {row.get("id"): row for row in carried if isinstance(row, dict)}
+        if job["phase"].startswith("review-"):
+            if set(actual_carried) != expected_carried or len(actual_carried) != len(carried):
+                raise InvalidResult("Review did not account for every carried finding exactly once")
+            if any(row.get("status") not in {"confirmed", "reopened"} or not row.get("reason") for row in carried):
+                raise InvalidResult("Carried findings require confirmed/reopened status and a reason")
+            if result["status"] == "clean" and any(row["status"] != "confirmed" for row in carried):
+                raise InvalidResult("Clean review cannot leave a carried finding reopened")
+        elif carried:
+            raise InvalidResult("Only review phases return carried confirmations")
         if job["phase"] == "verify":
             expected = {row["id"]: row for row in job["criteria"]}
             actual = {row.get("id"): row for row in result["criteria"]}
@@ -780,7 +793,7 @@ class Loop:
                    "spec_file": str(spec_path),
                    "package_dir": str(PACKAGE), "contracts": str(PACKAGE / "contracts.md"),
                    "criteria": approved["criteria"], "seam": approved["seam"], "snapshot": approved["snapshot"],
-                   "findings": ticket.get("findings", []), "checks": ticket.get("checks"),
+                   "findings": ticket.get("findings", []), "carried": ticket.get("carried", []), "checks": ticket.get("checks"),
                    "reviews": ticket.get("reviews", {}), "previous_verification": ticket.get("verification"),
                    "policy_outside": str(self.directory / "outside-policy-probe.txt"),
                    "salvage": salvage, "writable": phase in {"implement", "repair", "policy"} and not salvage}
@@ -1021,15 +1034,21 @@ class Loop:
                     else:
                         result = self.dispatch(approved, ticket, phase, round_number)
                     ticket.setdefault("reviews", {})[phase] = result
+                    if phase == "adjudicate":
+                        ticket.setdefault("review_history", []).append({"round": round_number, "status": result["status"],
+                            "findings": result["findings"], "carried_before": ticket.get("carried", []),
+                            "report": result["report_path"], "report_hash": result["report_hash"]})
                     if phase != "adjudicate":
                         ticket["phase"] = "review-standards" if phase == "review-spec" else "adjudicate"
                     elif result["status"] == "clean":
                         if not ticket["checks"]["passed"]:
                             raise Blocked("A red deterministic gate cannot earn a clean adjudication")
                         ticket["findings"] = []
+                        ticket["carried"] = []
                         ticket["phase"] = "verify"
                     else:
                         ticket["findings"] = result["findings"]
+                        ticket["carried"] = [dict(row, source="adjudicate-r" + str(round_number)) for row in result["findings"]]
                         if ticket.get("post_verify"):
                             if ticket["verify_repairs"] >= self.args.verify_rounds:
                                 raise Blocked("Post-verification repair budget exhausted during confirming review")
@@ -1050,6 +1069,9 @@ class Loop:
                         ticket["verify_repairs"] += 1
                         ticket["verify_round"] += 1
                         ticket["findings"] = result["findings"]
+                        ticket["carried"] = [dict(row, source="verify-r" + str(result["round"])) for row in result["findings"]]
+                        ticket.setdefault("review_history", []).append({"round": result["round"], "status": "verify-findings",
+                            "findings": result["findings"], "carried_before": [], "report": result["report_path"], "report_hash": result["report_hash"]})
                         ticket["repair_source"], ticket["phase"] = "verify", "repair"
                 else:
                     raise Blocked("Unknown checkpoint phase")

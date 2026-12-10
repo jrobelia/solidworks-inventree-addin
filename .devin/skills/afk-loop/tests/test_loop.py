@@ -142,7 +142,7 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(adjudication["status"], "clean")
         self.assertEqual(adjudication["findings"], [])
         report = Path(adjudication["report_path"]).read_text(encoding="utf-8")
-        self.assertIn("No earlier model adjudication or verification repair carried a decision or note.", report)
+        self.assertIn("Every active carried item was explicitly confirmed by both review axes.", report)
         progress = (directory / "PROGRESS.md").read_text(encoding="utf-8")
         self.assertIn("adjudicate r1 skipped", progress)
 
@@ -151,10 +151,10 @@ class LoopTests(unittest.TestCase):
         directory, result = self.case("review-finding")
         self.assertEqual(result.returncode, 0, result.stdout)
         phases = [phase for phase, model in self.worker_models()]
-        self.assertEqual(phases.count("adjudicate"), 2)
+        self.assertEqual(phases.count("adjudicate"), 1)
         adjudication = self.state(directory)["tickets"]["50"]["reviews"]["adjudicate"]
         self.assertEqual(adjudication["status"], "clean")
-        self.assertNotEqual(adjudication["attempt"], 0)
+        self.assertEqual(adjudication["attempt"], 0)
 
     def test_clean_run_is_local_and_ready_for_host_qa(self):
         directory = self.prepare()
@@ -648,7 +648,7 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(ticket["verify_repairs"], 1)
         self.assertEqual(ticket["verification"]["round"], 2)
         self.assertEqual(len(list((directory / "50/jobs").glob("verify-*"))), 2)
-        self.assertEqual([phase for phase, model in self.worker_models()].count("adjudicate"), 1)
+        self.assertEqual([phase for phase, model in self.worker_models()].count("adjudicate"), 0)
         self.assertEqual([model for phase, model in self.worker_models() if phase == "repair"], ["swe-2-max"])
 
     @slow
