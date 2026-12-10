@@ -118,7 +118,10 @@ For the shared vocabulary, design-it-twice patterns, and deepening guidance, con
 - **Interfaces for all cross-layer dependencies.** Every external service (InvenTree client, document property service, viewport capture) must be accessed through an interface so it can be stubbed in tests.
 - **`System.Text.Json` only.** Never use Newtonsoft.Json.
 - **SolidWorks DLLs never copied to output.** `Private=False`, `EmbedInteropTypes=True` — no exceptions.
+- **Null-check every SolidWorks COM return.** The COM API often returns null instead of throwing.
+- **Keep SolidWorks COM calls on the host STA thread.** Never call them directly from a background thread; marshal document and UI work back to the host thread.
 - **Release field-held SolidWorks COM references in `DisconnectFromSW`.** Interop objects stored in fields (`_swApp`, `_taskPaneView`) are released with `Marshal.ReleaseComObject` and nulled during teardown. Short-lived per-call COM references do not require explicit release.
+- **Catch `ConnectToSW` at the add-in boundary.** SolidWorks can swallow an unhandled exception during add-in load; log the failure and return `false`.
 - **Property names user-configurable.** Never hardcode SolidWorks ↔ InvenTree property name mappings; always read from `IPropertyMappingProvider`.
 - **IPN is server-side.** After creating a part, always re-fetch from InvenTree to get the assigned IPN. Never assume or generate the IPN locally.
 - **InvenTree-only BOM lines are read-only.** The add-in must never modify or delete them.
