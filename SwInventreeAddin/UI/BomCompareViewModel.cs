@@ -44,6 +44,7 @@ namespace SwInventreeAddin.UI
             BomDiffState.NoIpn => "No IPN",
             BomDiffState.IpnNotFound => "Not Found",
             BomDiffState.Ambiguous => "Ambiguous",
+            BomDiffState.IpnMismatch => "IPN Mismatch",
             _ => string.Empty,
         };
 
@@ -92,8 +93,13 @@ namespace SwInventreeAddin.UI
             BomDiffState.Ambiguous => DiffLine.SwLine?.UnparsedQuantity != null
                 ? "Quantity could not be parsed — fix the BOM quantity value"
                 : "IPN matches multiple InvenTree parts — set InvenTree Part PK or a unique Revision",
+            BomDiffState.IpnMismatch =>
+                $"IPN mismatch — SolidWorks {IpnLabel(DiffLine.SwLine?.Ipn)}, InvenTree {IpnLabel(DiffLine.ResolvedPartIpn ?? DiffLine.ItLine?.SubPartIpn)} — correct the link before Push",
             _ => string.Empty,
         };
+
+        private static string IpnLabel(string? ipn) =>
+            string.IsNullOrWhiteSpace(ipn) ? "(blank)" : ipn.Trim();
 
         public BomDiffLineViewModel(BomDiffLine diffLine)
         {
@@ -199,19 +205,20 @@ namespace SwInventreeAddin.UI
             {
                 StatusText = "Loading…";
                 var swLines = _bomService.GetBomLines(_bomKeyword, _mapping);
-                var (itLines, lookup) = await Task.Run(async () =>
+                var (itLines, lookup, serverIpnByPk) = await Task.Run(async () =>
                 {
                     var itTask = _client.GetBomAsync(_assemblyPk);
                     var lupTask = BuildIpnLookupAsync(swLines);
                     await Task.WhenAll(itTask, lupTask).ConfigureAwait(false);
-                    return (itTask.Result, lupTask.Result);
+                    var pkLookup = await BuildServerIpnByPkLookupAsync(swLines, itTask.Result).ConfigureAwait(false);
+                    return (itTask.Result, lupTask.Result, pkLookup);
                 }).ConfigureAwait(false);
 
                 // Diff is pure logic; the resulting UI-bound update must happen on the UI thread.
                 var loaded = 0;
                 RunOnUiThread(() =>
                 {
-                    var diff = BomDiffEngine.Diff(swLines, itLines, lookup);
+                    var diff = BomDiffEngine.Diff(swLines, itLines, lookup, serverIpnByPk);
                     RebindLines(diff);
                     loaded = diff.Count;
                     StatusText = BuildStateSummary();
@@ -413,6 +420,29 @@ namespace SwInventreeAddin.UI
             var result = new Dictionary<string, IReadOnlyList<InventreePart>>(StringComparer.OrdinalIgnoreCase);
             foreach (var (ipn, parts) in results)
                 result[ipn] = parts;
+            return result;
+        }
+
+        private async Task<IReadOnlyDictionary<int, string>> BuildServerIpnByPkLookupAsync(
+            IReadOnlyList<SwBomLine> swLines,
+            IReadOnlyList<InventreeBomLine> itLines)
+        {
+            var bomPks = new HashSet<int>(itLines.Select(l => l.SubPartPk));
+            var toFetch = swLines
+                .Where(l => l.SubPartPk > 0)
+                .Select(l => l.SubPartPk)
+                .Distinct()
+                .Where(pk => !bomPks.Contains(pk))
+                .ToList();
+
+            var tasks = toFetch.Select(pk => _client.GetPartByPkAsync(pk).ContinueWith(
+                t => (pk, part: t.Result), TaskContinuationOptions.ExecuteSynchronously));
+            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+
+            var result = new Dictionary<int, string>();
+            foreach (var (pk, part) in results)
+                if (part != null)
+                    result[pk] = part.Ipn;
             return result;
         }
 

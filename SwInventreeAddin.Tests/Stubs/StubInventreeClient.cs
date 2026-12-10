@@ -156,6 +156,7 @@ namespace SwInventreeAddin.Tests.Stubs
         // ── GetPartByPkAsync ───────────────────────────────────────────────────
 
         public InventreePart? PartByPkToReturn { get; set; }
+        public Dictionary<int, InventreePart?> PartsByPkToReturn { get; } = new Dictionary<int, InventreePart?>();
         public int LastGetPartByPkPk { get; private set; }
         public bool ThrowOnGetPartByPk { get; set; }
 
@@ -190,6 +191,8 @@ namespace SwInventreeAddin.Tests.Stubs
                 throw new HttpRequestException("Stub: GetPartByPk failed");
             if (_getPartByPkCalls.Capture(pk) is { } deferred)
                 return deferred;
+            if (PartsByPkToReturn.TryGetValue(pk, out var configured))
+                return Task.FromResult(configured);
             if (_partByPkQueue != null && _partByPkQueue.Count > 0)
                 return Task.FromResult(_partByPkQueue.Dequeue());
             return Task.FromResult(PartByPkToReturn);

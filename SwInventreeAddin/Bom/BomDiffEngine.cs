@@ -11,10 +11,14 @@ namespace SwInventreeAddin.Bom
         internal static bool SameRevision(string left, string right) =>
             string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 
+        private static bool SameIpn(string left, string right) =>
+            string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
+
         public static IReadOnlyList<BomDiffLine> Diff(
             IEnumerable<SwBomLine> swLines,
             IEnumerable<InventreeBomLine> itLines,
-            IDictionary<string, IReadOnlyList<InventreePart>> ipnLookup)
+            IDictionary<string, IReadOnlyList<InventreePart>> ipnLookup,
+            IReadOnlyDictionary<int, string> serverIpnByPk)
         {
             var result = new List<BomDiffLine>();
             var itByPk = new Dictionary<int, InventreeBomLine>();
@@ -73,26 +77,51 @@ namespace SwInventreeAddin.Bom
                     continue;
                 }
 
+                bool hasItLine = itByPk.TryGetValue(key, out var itLine);
+                string? serverIpn = null;
+                if (itLine != null)
+                    serverIpn = itLine.SubPartIpn;
+                else if (sw.SubPartPk > 0 && serverIpnByPk.TryGetValue(key, out var lookupIpn))
+                    serverIpn = lookupIpn;
+
+                // A stamped InvenTree Part PK is the row identity. When that
+                // part's server IPN disagrees with the SolidWorks IPN, the row
+                // must stop before quantity parsing or push eligibility.
+                if (sw.SubPartPk > 0 && serverIpn != null && !SameIpn(sw.Ipn, serverIpn))
+                {
+                    if (hasItLine) itByPk.Remove(key);
+                    result.Add(new BomDiffLine
+                    {
+                        State = BomDiffState.IpnMismatch,
+                        SwLine = sw,
+                        ItLine = itLine,
+                        SubPartPk = key,
+                        DisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
+                            ? itLine.SubPartIpn : sw.Ipn,
+                        ResolvedPartIpn = serverIpn,
+                    });
+                    continue;
+                }
+
                 // A quantity cell that failed to parse must never reach a push —
                 // not as Match, not as Conflict, and not as New. Consume any
                 // matching InvenTree line so the row shows both sides.
                 if (sw.UnparsedQuantity != null)
                 {
-                    itByPk.TryGetValue(key, out var itAmbiguous);
-                    if (itAmbiguous != null) itByPk.Remove(key);
+                    if (hasItLine) itByPk.Remove(key);
                     result.Add(new BomDiffLine
                     {
                         State = BomDiffState.Ambiguous,
                         SwLine = sw,
-                        ItLine = itAmbiguous,
+                        ItLine = itLine,
                         SubPartPk = key,
-                        DisplayIpn = itAmbiguous != null && !string.IsNullOrEmpty(itAmbiguous.SubPartIpn)
-                            ? itAmbiguous.SubPartIpn : sw.Ipn,
+                        DisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
+                            ? itLine.SubPartIpn : sw.Ipn,
                     });
                     continue;
                 }
 
-                if (itByPk.TryGetValue(key, out var itLine))
+                if (hasItLine && itLine != null)
                 {
                     itByPk.Remove(key);
                     bool match = sw.Quantity == itLine.Quantity

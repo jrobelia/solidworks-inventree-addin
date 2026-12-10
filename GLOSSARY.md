@@ -74,7 +74,7 @@ A comma-separated list of SolidWorks BOM column header names that the add-in tre
 _Avoid_: BOM column mapping, BOM header
 
 **BOM Diff State**:
-The per-line classification result of a BOM Compare: Match / New / Conflict / InvenTreeOnly / NoIpn / IpnNotFound / Ambiguous.
+The per-line classification result of a BOM Compare: Match / New / Conflict / InvenTreeOnly / NoIpn / IpnNotFound / Ambiguous / IpnMismatch.
 
 **Create Part**:
 The workflow of creating a new InvenTree part record from the active SolidWorks document.

@@ -256,6 +256,7 @@ namespace SwInventreeAddin.Tests.Capture
                     new SwBomLine { Quantity = 2, Reference = "MISC-HDW" },
                     new SwBomLine { Ipn = "SW-404", Quantity = 1, Reference = "GHOST", RevisionUnreadable = true },
                     new SwBomLine { SubPartPk = 105, Ipn = "SW-005", UnparsedQuantity = "abc", Reference = "QTY?", Revision = "D" },
+                    new SwBomLine { SubPartPk = 106, Ipn = "SW-006", Quantity = 1, Reference = "MISMATCH", Revision = "A" },
                 },
             };
             var client = new StubInventreeClient
@@ -266,6 +267,7 @@ namespace SwInventreeAddin.Tests.Capture
                     new InventreeBomLine { Pk = 12, SubPartPk = 102, SubPartIpn = "SW-002", SubPartRevision = "C", Quantity = 1, Reference = "CAP-10uF", Consumable = true },
                     new InventreeBomLine { Pk = 13, SubPartPk = 104, SubPartIpn = "IT-900", SubPartRevision = "E", Quantity = 1, Reference = "EXTRA", Optional = true },
                     new InventreeBomLine { Pk = 14, SubPartPk = 105, SubPartIpn = "SW-005", SubPartRevision = "D", Quantity = 3, Reference = "QTY?" },
+                    new InventreeBomLine { Pk = 15, SubPartPk = 106, SubPartIpn = "IT-006", SubPartRevision = "A", Quantity = 1, Reference = "MISMATCH" },
                 },
             };
             var vm = new BomCompareViewModel(

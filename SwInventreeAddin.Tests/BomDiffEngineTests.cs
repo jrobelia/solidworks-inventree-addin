@@ -35,6 +35,9 @@ namespace SwInventreeAddin.Tests
         private static Dictionary<string, IReadOnlyList<InventreePart>> NoLookups =>
             new Dictionary<string, IReadOnlyList<InventreePart>>();
 
+        private static Dictionary<int, string> NoServerIpns =>
+            new Dictionary<int, string>();
+
         private static Dictionary<string, IReadOnlyList<InventreePart>> Lookup(string ipn, int pk) =>
             new Dictionary<string, IReadOnlyList<InventreePart>>
             { [ipn] = new List<InventreePart> { new InventreePart { Pk = pk, Ipn = ipn } } };
@@ -54,8 +57,8 @@ namespace SwInventreeAddin.Tests
         {
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("ABC", qty: 2, pk: 10) },
-                new[] { ItLine(10, qty: 2) },
-                NoLookups);
+                new[] { ItLine(10, qty: 2, ipn: "ABC") },
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
         }
 
@@ -64,8 +67,8 @@ namespace SwInventreeAddin.Tests
         {
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("ABC", qty: 2, pk: 10) },
-                new[] { ItLine(10, qty: 3) },
-                NoLookups);
+                new[] { ItLine(10, qty: 3, ipn: "ABC") },
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Conflict));
         }
 
@@ -75,7 +78,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("ABC", pk: 10) },
                 new InventreeBomLine[0],
-                NoLookups);
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.New));
         }
 
@@ -85,7 +88,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new SwBomLine[0],
                 new[] { ItLine(10) },
-                NoLookups);
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.InvenTreeOnly));
         }
 
@@ -95,7 +98,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("", pk: 0) },
                 new InventreeBomLine[0],
-                NoLookups);
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.NoIpn));
         }
 
@@ -107,7 +110,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("MISSING", pk: 0) },
                 new InventreeBomLine[0],
-                lookups);
+                lookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnNotFound));
         }
 
@@ -117,7 +120,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("DUP", pk: 0) },
                 new InventreeBomLine[0],
-                AmbiguousLookup("DUP"));
+                AmbiguousLookup("DUP"), NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
         }
 
@@ -137,7 +140,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("DUP", pk: 0, revision: "B") },
                 new[] { ItLine(2, qty: 1) },
-                lookups);
+                lookups, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
             Assert.That(result[0].SubPartPk, Is.EqualTo(2));
@@ -155,7 +158,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("DUP", pk: 0), SwLine("DUP2", pk: 0) },
                 new InventreeBomLine[0],
-                lookups);
+                lookups, NoServerIpns);
             Assert.That(result.Count, Is.EqualTo(2));
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
             Assert.That(result[1].State, Is.EqualTo(BomDiffState.Ambiguous));
@@ -168,8 +171,8 @@ namespace SwInventreeAddin.Tests
             sw.UnparsedQuantity = "two";   // cell text that failed decimal parse
             var result = BomDiffEngine.Diff(
                 new[] { sw },
-                new[] { ItLine(10, qty: 1) },
-                NoLookups);
+                new[] { ItLine(10, qty: 1, ipn: "ABC") },
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
         }
 
@@ -182,8 +185,8 @@ namespace SwInventreeAddin.Tests
             sw.UnparsedQuantity = "N/A";
             var result = BomDiffEngine.Diff(
                 new[] { sw },
-                new[] { ItLine(10, qty: 0) },
-                NoLookups);
+                new[] { ItLine(10, qty: 0, ipn: "ABC") },
+                NoLookups, NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
         }
 
@@ -193,7 +196,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("ABC", qty: 1, pk: 0) },
                 new[] { ItLine(99, qty: 1) },
-                Lookup("ABC", 99));
+                Lookup("ABC", 99), NoServerIpns);
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
             Assert.That(result[0].SubPartPk, Is.EqualTo(99));
         }
@@ -204,7 +207,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new[] { SwLine("ABC", qty: 2, pk: 10) },
                 new[] { ItLine(10, qty: 5) },
-                NoLookups);
+                NoLookups, NoServerIpns);
             Assert.That(result[0].SwLine, Is.Not.Null);
             Assert.That(result[0].ItLine, Is.Not.Null);
         }
@@ -215,7 +218,7 @@ namespace SwInventreeAddin.Tests
             var result = BomDiffEngine.Diff(
                 new SwBomLine[0],
                 new[] { ItLine(10) },
-                NoLookups);
+                NoLookups, NoServerIpns);
             Assert.That(result[0].SwLine, Is.Null);
             Assert.That(result[0].ItLine, Is.Not.Null);
         }
@@ -233,7 +236,7 @@ namespace SwInventreeAddin.Tests
                 }
             };
 
-            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup);
+            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous),
                 "Identity resolution uses exact Revision text, not revision ordering equivalence");
@@ -253,7 +256,7 @@ namespace SwInventreeAddin.Tests
                 }
             };
 
-            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup);
+            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.New));
             Assert.That(result[0].SubPartPk, Is.EqualTo(102));
@@ -272,7 +275,7 @@ namespace SwInventreeAddin.Tests
                 }
             };
 
-            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup);
+            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
         }
@@ -290,7 +293,7 @@ namespace SwInventreeAddin.Tests
                 }
             };
 
-            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup);
+            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
         }
@@ -310,8 +313,8 @@ namespace SwInventreeAddin.Tests
 
             var result = BomDiffEngine.Diff(
                 new[] { sw },
-                new[] { ItLine(102, qty: 1) },
-                lookup);
+                new[] { ItLine(102, qty: 1, ipn: "OA-00777") },
+                lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
             Assert.That(result[0].SubPartPk, Is.EqualTo(102));
@@ -331,10 +334,109 @@ namespace SwInventreeAddin.Tests
                 }
             };
 
-            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup);
+            var result = BomDiffEngine.Diff(new[] { sw }, new InventreeBomLine[0], lookup, NoServerIpns);
 
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous),
                 "An unreadable SolidWorks Revision is not a true blank Revision");
+        }
+
+
+        [Test]
+        public void Diff_PkRowWithDifferentServerIpn_IsIpnMismatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("SW-IPN", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "IT-IPN") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+        }
+
+
+        [Test]
+        public void Diff_PkNewRowWithDifferentServerIpn_IsIpnMismatch()
+        {
+            var serverIpnByPk = new Dictionary<int, string> { [10] = "IT-IPN" };
+
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("SW-IPN", qty: 1, pk: 10) },
+                new InventreeBomLine[0],
+                NoLookups,
+                serverIpnByPk);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+        }
+
+
+        [Test]
+        public void Diff_PkNewRowWithDifferentServerIpn_CarriesResolvedPartIpn()
+        {
+            var serverIpnByPk = new Dictionary<int, string> { [10] = "IT-IPN" };
+
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("SW-IPN", qty: 1, pk: 10) },
+                new InventreeBomLine[0],
+                NoLookups,
+                serverIpnByPk);
+
+            Assert.That(result[0].ResolvedPartIpn, Is.EqualTo("IT-IPN"));
+        }
+
+
+        [Test]
+        public void Diff_PkRowBlankSwIpnAgainstPopulatedServerIpn_IsIpnMismatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "IT-IPN") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+        }
+
+        [Test]
+        public void Diff_PkRowPopulatedSwIpnAgainstBlankServerIpn_IsIpnMismatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("SW-IPN", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+        }
+
+        [Test]
+        public void Diff_PkRowBlankIpnsOnBothSides_IsNotIpnMismatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
+        }
+
+        [Test]
+        public void Diff_PkRowIpnCaseDifference_IsNotIpnMismatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("abc", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "ABC") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
+        }
+
+        [Test]
+        public void Diff_PkRowIpnMismatch_ConsumesInventreeLine()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("SW-IPN", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "IT-IPN") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result.Count, Is.EqualTo(1));
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
         }
 
     }

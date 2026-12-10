@@ -26,7 +26,10 @@ namespace SwInventreeAddin.Tests
             _mapping = PropertyMappingConfig.WithDefaults();
 
             // Default: assembly part exists and is flagged as Assembly so ApplyAsync guard passes.
-            _client.PartByPkToReturn = new InventreePart { Assembly = true };
+            // Component PKs return null unless a test configures them, which preserves
+            // the pre-redesign New-row fixture behavior without masquerading as a blank-IPN part.
+            _client.PartByPkToReturn = null;
+            _client.PartsByPkToReturn[42] = new InventreePart { Pk = 42, Assembly = true };
 
             // Each test starts with the default (null) SynchronizationContext.
             SynchronizationContext.SetSynchronizationContext(null);
@@ -67,7 +70,7 @@ namespace SwInventreeAddin.Tests
         {
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
-                { new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 } };
+                { new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 } };
 
             var vm = CreateVm();
 
@@ -86,7 +89,7 @@ namespace SwInventreeAddin.Tests
         {
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
-                { new InventreeBomLine { SubPartPk = 10, Quantity = 1 } };
+                { new InventreeBomLine { SubPartPk = 10, SubPartIpn = "A", Quantity = 1 } };
 
             var vm = CreateVm();
             await vm.LoadAsync();
@@ -99,7 +102,7 @@ namespace SwInventreeAddin.Tests
         {
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
-                { new InventreeBomLine { SubPartPk = 10, Quantity = 1, Validated = false } };
+                { new InventreeBomLine { SubPartPk = 10, SubPartIpn = "A", Quantity = 1, Validated = false } };
 
             var vm = CreateVm();
             await vm.LoadAsync();
@@ -107,6 +110,20 @@ namespace SwInventreeAddin.Tests
             Assert.That(vm.Lines[0].State, Is.EqualTo(BomDiffState.Match));
             Assert.That(vm.Lines[0].CanCheck, Is.False,
                 "Match rows are never pushable, regardless of Validated");
+        }
+
+        [Test]
+        public async Task LoadAsync_PkNewRowWithDifferentServerIpn_IsIpnMismatchAndNotCheckable()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "SW-IPN", SubPartPk = 10, Quantity = 1 });
+            _client.BomLinesToReturn = new List<InventreeBomLine>();
+            _client.PartByPkToReturn = new InventreePart { Pk = 10, Ipn = "IT-IPN" };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+            Assert.That(vm.Lines[0].CanCheck, Is.False);
         }
 
         [Test]
@@ -148,7 +165,7 @@ namespace SwInventreeAddin.Tests
             });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartRevision = "C" }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubPartRevision = "C" }
             };
 
             var vm = CreateVm();
@@ -175,7 +192,7 @@ namespace SwInventreeAddin.Tests
             });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartRevision = "01" }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubPartRevision = "01" }
             };
 
             var vm = CreateVm();
@@ -191,7 +208,7 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 }
             };
 
             var vm = CreateVm();
@@ -206,7 +223,7 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartRevision = "A" }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubPartRevision = "A" }
             };
 
             var vm = CreateVm();
@@ -251,7 +268,7 @@ namespace SwInventreeAddin.Tests
             });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartRevision = "B" }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubPartRevision = "B" }
             };
 
             var vm = CreateVm();
@@ -318,7 +335,7 @@ namespace SwInventreeAddin.Tests
             });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 0 }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 0 }
             };
 
             var vm = CreateVm();
@@ -404,7 +421,7 @@ namespace SwInventreeAddin.Tests
             });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 0 }
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 0 }
             };
 
             var vm = CreateVm();
@@ -416,16 +433,67 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task LoadAsync_IpnMismatchRow_ShowsBothIpnsInGuidance()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "SW-IPN", SubPartPk = 10, Quantity = 1 });
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+            {
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartIpn = "IT-IPN" }
+            };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+            Assert.That(vm.Lines[0].StateLabel, Is.EqualTo("IPN Mismatch"));
+            Assert.That(vm.Lines[0].GuidanceText,
+                Is.EqualTo("IPN mismatch — SolidWorks SW-IPN, InvenTree IT-IPN — correct the link before Push"));
+            Assert.That(vm.Lines[0].CanCheck, Is.False);
+            Assert.That(vm.Lines[0].IsProblemState, Is.True);
+        }
+
+        [Test]
         public async Task LoadAsync_MatchRow_GuidanceTextIsEmpty()
         {
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
-                { new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 } };
+                { new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 } };
 
             var vm = CreateVm();
             await vm.LoadAsync();
 
             Assert.That(vm.Lines[0].GuidanceText, Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public async Task LoadAsync_IpnMismatchRow_CountsAsNeedAttention()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "SW-IPN", SubPartPk = 10, Quantity = 1 });
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+            {
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartIpn = "IT-IPN" }
+            };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.StatusText, Is.EqualTo("1 need attention"));
+        }
+
+        [Test]
+        public async Task LoadAsync_IpnMismatchRow_BlankSwIpn_ShowsBlankLabelInGuidance()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "", SubPartPk = 10, Quantity = 1 });
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+            {
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1, SubPartIpn = "IT-IPN" }
+            };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].GuidanceText,
+                Is.EqualTo("IPN mismatch — SolidWorks (blank), InvenTree IT-IPN — correct the link before Push"));
         }
 
         // ── Load status summary ───────────────────────────────────────────────
@@ -444,10 +512,10 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "E", SubPartPk = 105, UnparsedQuantity = "abc", Reference = "QTY" });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 11, SubPartPk = 101, Quantity = 2, Reference = "BRK" },
-                new InventreeBomLine { Pk = 12, SubPartPk = 102, Quantity = 1, Reference = "CAP" },
+                new InventreeBomLine { Pk = 11, SubPartPk = 101, SubPartIpn = "A", Quantity = 2, Reference = "BRK" },
+                new InventreeBomLine { Pk = 12, SubPartPk = 102, SubPartIpn = "B", Quantity = 1, Reference = "CAP" },
                 new InventreeBomLine { Pk = 13, SubPartPk = 104, Quantity = 1, Reference = "EXTRA" },
-                new InventreeBomLine { Pk = 14, SubPartPk = 105, Quantity = 3, Reference = "QTY" },
+                new InventreeBomLine { Pk = 14, SubPartPk = 105, SubPartIpn = "E", Quantity = 3, Reference = "QTY" },
             };
 
             var vm = CreateVm();
@@ -464,8 +532,8 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "B", SubPartPk = 20, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 },
-                new InventreeBomLine { Pk = 2, SubPartPk = 20, Quantity = 1 },
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 },
+                new InventreeBomLine { Pk = 2, SubPartPk = 20, SubPartIpn = "B", Quantity = 1 },
             };
 
             var vm = CreateVm();
@@ -481,8 +549,8 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "B", SubPartPk = 20, Quantity = 3 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 },
-                new InventreeBomLine { Pk = 2, SubPartPk = 20, Quantity = 1 },
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 },
+                new InventreeBomLine { Pk = 2, SubPartPk = 20, SubPartIpn = "B", Quantity = 1 },
             };
 
             var vm = CreateVm();
@@ -548,7 +616,7 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 2 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 5, SubPartPk = 10, Quantity = 1,
+                new InventreeBomLine { Pk = 5, SubPartPk = 10, SubPartIpn = "A", Quantity = 1,
                     Consumable = true, Optional = true }
             };
 
@@ -622,15 +690,20 @@ namespace SwInventreeAddin.Tests
             var serverLines = new List<InventreeBomLine>();
             _bomService.LinesToReturn.Add(new SwBomLine
             {
-                Ipn = "SW-OLD",
+                Ipn = "server-ipn",
                 SubPartPk = 10,
                 Quantity = 1,
                 Revision = "A"
             });
             _client.BomLinesToReturn = serverLines;
+            // Letter case alone is not an IPN mismatch, so this row stays pushable
+            // while still proving that the post-Push display comes from server data.
+            _client.PartsByPkToReturn[10] = new InventreePart { Pk = 10, Ipn = "SERVER-IPN" };
 
             var vm = CreateVm();
             await vm.LoadAsync();
+            Assert.That(vm.Lines[0].State, Is.EqualTo(BomDiffState.New));
+            Assert.That(vm.Lines[0].DisplayIpn, Is.EqualTo("server-ipn"));
             serverLines.Add(new InventreeBomLine
             {
                 Pk = 1,
@@ -720,7 +793,7 @@ namespace SwInventreeAddin.Tests
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 2 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 5, SubPartPk = 10, Quantity = 1 }
+                new InventreeBomLine { Pk = 5, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 }
             };
 
             var vm = CreateVm();
@@ -772,7 +845,7 @@ namespace SwInventreeAddin.Tests
             };
             _client.BomLinesToReturn = new List<InventreeBomLine>
             {
-                new InventreeBomLine { Pk = 5, SubPartPk = 10, Quantity = 1 }
+                new InventreeBomLine { Pk = 5, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 }
             };
 
             var vm = CreateVm();
@@ -928,7 +1001,7 @@ namespace SwInventreeAddin.Tests
         {
             _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 });
             _client.BomLinesToReturn = new List<InventreeBomLine>
-                { new InventreeBomLine { Pk = 1, SubPartPk = 10, Quantity = 1 } };
+                { new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1 } };
             var logger = new StubAddinLogger();
             var vm = CreateVmWithLogger(logger);
 

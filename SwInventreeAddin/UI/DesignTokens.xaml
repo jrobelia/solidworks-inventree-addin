@@ -79,6 +79,7 @@
     <SolidColorBrush x:Key="BrushBomRowNoIpn"           Color="{StaticResource ColorBomRowNoIpn}" />
     <SolidColorBrush x:Key="BrushBomRowNotFound"        Color="{StaticResource ColorBomRowNotFound}" />
     <SolidColorBrush x:Key="BrushBomRowAmbiguous"       Color="{StaticResource ColorBomRowAmbiguous}" />
+    <SolidColorBrush x:Key="BrushBomRowIpnMismatch"     Color="{StaticResource ColorBomRowAmbiguous}" />
     <SolidColorBrush x:Key="BrushBomConflictCell"       Color="{StaticResource ColorBomConflictCell}" />
     <SolidColorBrush x:Key="BrushBomHeader"             Color="{StaticResource ColorBomHeader}" />
     <SolidColorBrush x:Key="BrushBomGroupSw"            Color="{StaticResource ColorBomGroupSw}" />

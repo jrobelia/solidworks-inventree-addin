@@ -117,6 +117,9 @@
                     <DataTrigger Binding="{Binding State}" Value="Ambiguous">
                         <Setter Property="Foreground" Value="{StaticResource BrushBomStateConflict}"/>
                     </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="IpnMismatch">
+                        <Setter Property="Foreground" Value="{StaticResource BrushBomStateConflict}"/>
+                    </DataTrigger>
                 </Style.Triggers>
             </Style>
 
@@ -127,6 +130,9 @@
                         <Setter Property="Foreground" Value="{StaticResource BrushBomStateNotFound}"/>
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="Ambiguous">
+                        <Setter Property="Foreground" Value="{StaticResource BrushBomStateConflict}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="IpnMismatch">
                         <Setter Property="Foreground" Value="{StaticResource BrushBomStateConflict}"/>
                     </DataTrigger>
                 </Style.Triggers>
@@ -358,6 +364,9 @@
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding State}" Value="Ambiguous">
                                         <Setter Property="Background" Value="{StaticResource BrushBomRowAmbiguous}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="IpnMismatch">
+                                        <Setter Property="Background" Value="{StaticResource BrushBomRowIpnMismatch}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
