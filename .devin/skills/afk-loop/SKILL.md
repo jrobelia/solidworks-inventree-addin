@@ -86,6 +86,16 @@ The driver owns commands and state; workers own code and judgment. Workers read 
 - A blocked run preserves its branches, worktrees and evidence. Route its named choice to /build-hitl; do not discard or silently restart it. Infrastructure pauses — rate limits, exhausted retries, a failed push — name a `--resume` in PROGRESS.md instead of the /build-hitl handoff.
 - A ready-for-qa result hands off to the existing /qa workflow. Draft promotion, QA labeling and merge remain human steps.
 
+## Usage report
+
+The driver writes `<run>/USAGE.json` when a run ends. To compare several existing runs, summarize their exported worker-token usage locally:
+
+```bash
+python .devin/skills/afk-loop/scripts/usage_report.py .scratch/afk-loop
+```
+
+The report deduplicates overlapping resumed-session exports and separates cached from uncached prompt tokens. Prompt totals include cached tokens; they are transcript evidence, not a quota invoice. `usage_complete: false` means a transcript could not be parsed or two exports disagree, so uncertain usage is never reported as a clean zero.
+
 ## Prerequisites and options
 
 Windows with Git for Windows, Python 3.9+, dotnet SDK/net48 targeting support, discoverable SolidWorks interop references, authenticated gh and local Devin CLI. Git Bash is required, not WSL. The PowerShell launcher resolves the bundled devin.exe; no Docker or dev server is involved.

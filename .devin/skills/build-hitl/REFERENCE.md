@@ -52,7 +52,7 @@ If `dotnet format` is not available, continue and note it in the PR.
 
 ## Review calls
 
-The exact `/review` call parameters are in `SKILL.md` step 6 (per-ticket spec check) and step 8 (final review). `/build-hitl` supplies the scope and acts on `REVIEW_STATUS` per `/review`'s output contract.
+The exact `/review` call parameters are in `SKILL.md` step 6 (per-ticket spec check) and step 8 (final review). `/build-hitl` supplies the scope and acts on `REVIEW_STATUS` per `/review`'s output contract. Every call carries `REPORT_DIR` so full findings land on disk, the caller's latest `SUITE_RESULT` so reviewers do not re-run a suite the build already owns, and `CARRIED` so settled findings are presence-checked rather than re-adjudicated.
 
 ## Examples
 
