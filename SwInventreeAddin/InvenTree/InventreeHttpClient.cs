@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SwInventreeAddin.Bom;
+using SwInventreeAddin.Logging;
 
 namespace SwInventreeAddin.InvenTree
 {
@@ -19,10 +20,12 @@ namespace SwInventreeAddin.InvenTree
         internal const long MaxResponseContentBytes = 16L * 1024 * 1024;
 
         private readonly HttpClient _httpClient;
+        private readonly IAddinLogger _logger;
 
-        public InventreeHttpClient(HttpClient httpClient, string apiKey)
+        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
         {
             _httpClient = httpClient;
+            _logger = logger ?? new NullAddinLogger();
             // Set the auth header once — the API key never changes during the session.
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Token", apiKey);
@@ -109,7 +112,7 @@ namespace SwInventreeAddin.InvenTree
                 Notes = GetString(detail, "notes"),
                 Revision = GetString(detail, "revision"),
                 Ipn = GetString(detail, "IPN"),
-                ThumbnailUrl = GetString(detail, "thumbnail") is var t && t.Length > 0 ? t : null,
+                ThumbnailUrl = ChooseThumbnailUrl(GetString(detail, "thumbnail"), GetString(detail, "image")),
                 InStock = GetDecimal(detail, "in_stock"),
                 Ordering = GetDecimal(detail, "ordering"),
                 Active = GetBool(detail, "active"),
@@ -359,6 +362,33 @@ namespace SwInventreeAddin.InvenTree
                     $"InvenTree returned {(int)response.StatusCode} {response.StatusCode}");
         }
 
+        /// <summary>
+        /// The thumbnail is preferred; when it is empty or InvenTree's blank
+        /// placeholder (served for parts with no image), the full-size image is
+        /// used instead. Null when neither names a real image, so the Task Pane
+        /// shows its own no-image placeholder rather than a blank square.
+        /// </summary>
+        private static string? ChooseThumbnailUrl(string thumbnail, string image)
+        {
+            if (!IsBlankImage(thumbnail)) return thumbnail;
+            if (!IsBlankImage(image)) return image;
+            return null;
+        }
+
+        private static bool IsBlankImage(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return true;
+            var path = Uri.TryCreate(url, UriKind.Absolute, out var absolute) ? absolute.AbsolutePath : url;
+            var slash = path.LastIndexOf('/');
+            var directory = slash >= 0 ? path.Substring(0, slash + 1) : string.Empty;
+            var fileName = path.Substring(slash + 1);
+            return directory.EndsWith("/static/img/", StringComparison.OrdinalIgnoreCase) &&
+                   fileName.StartsWith("blank_image", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>
+            _logger.LogError($"Image download from '{url}' failed: {reason}.", exception);
+
         private static string GetString(JsonElement element, string propertyName) =>
             element.TryGetProperty(propertyName, out var prop)
                 ? prop.GetString() ?? string.Empty
@@ -400,27 +430,40 @@ namespace SwInventreeAddin.InvenTree
                 !string.Equals(resolved.Scheme, baseAddress.Scheme, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(resolved.Host, baseAddress.Host, StringComparison.OrdinalIgnoreCase) ||
                 resolved.Port != baseAddress.Port)
+            {
+                LogImageDownloadFailure(url, "it is not on the configured InvenTree server");
                 return null;
+            }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, resolved);
 
+            // Every failure is "no image" to the caller, which shows the
+            // placeholder; the log records why.
             HttpResponseMessage response;
             try
             {
                 response = await _httpClient.SendAsync(request).ConfigureAwait(false);
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                // Body over MaxResponseContentBytes or transport failure —
-                // treat as "no image" so the caller shows the placeholder.
+                // Body over MaxResponseContentBytes or transport failure.
+                LogImageDownloadFailure(url, "the image was too large or the connection failed", ex);
+                return null;
+            }
+            catch (TaskCanceledException ex)
+            {
+                // HttpClient.Timeout elapsed — no caller cancellation token exists here.
+                LogImageDownloadFailure(url, "the request timed out", ex);
                 return null;
             }
 
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                return null;
+            using var disposeResponse = response;
 
             if (!response.IsSuccessStatusCode)
-                return null;   // treat any error as "no image" — caller shows placeholder
+            {
+                LogImageDownloadFailure(url, $"the server returned {(int)response.StatusCode} {response.StatusCode}");
+                return null;
+            }
 
             return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
         }

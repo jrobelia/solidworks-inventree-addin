@@ -563,7 +563,7 @@ namespace SwInventreeAddin.AddIn
             {
                 BaseAddress = new System.Uri(config.Url),
             };
-            return new InventreeHttpClient(_httpClient, config.ApiKey);
+            return new InventreeHttpClient(_httpClient, config.ApiKey, _logger);
         }
 
         // One bounded probe per session (#241) — the same ~4s machinery the

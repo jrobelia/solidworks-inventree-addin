@@ -82,6 +82,8 @@ If this shell is not running as Administrator, the elevation prompt may not appe
 
 After registration, the user must restart SolidWorks.
 
-## 7. Confirm InvenTree configuration
+## 7. Share the built version and confirm InvenTree configuration
+
+Before the first walk question, state the built version from step 4 (e.g. `2.0.0.738`) so the user can glance at the add-in's **Settings** window when they open SolidWorks. This is shared information, not a gate — do not ask for confirmation.
 
 The InvenTree server URL and API key must already be configured in the Task Pane. Ask the user to confirm before starting GUI testing.
