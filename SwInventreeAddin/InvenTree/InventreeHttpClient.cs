@@ -228,9 +228,11 @@ namespace SwInventreeAddin.InvenTree
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
+            // API v433+ omits substitutes unless requested; older servers accept the flag.
             using var req = new HttpRequestMessage(HttpMethod.Get,
-                $"/api/bom/?part={assemblyPk}&limit=0");
+                $"/api/bom/?part={assemblyPk}&limit=0&substitutes=true");
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response);
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -302,6 +304,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response);
             if (!response.IsSuccessStatusCode)
             {
                 var detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -331,6 +334,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response);
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -384,6 +388,19 @@ namespace SwInventreeAddin.InvenTree
             var fileName = path.Substring(slash + 1);
             return directory.EndsWith("/static/img/", StringComparison.OrdinalIgnoreCase) &&
                    fileName.StartsWith("blank_image", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// InvenTree 1.3.3 (API v481) moved BOM access out of the Parts role into
+        /// its own ruleset, and no migration grants it — a token that read BOMs
+        /// before the upgrade gets 403 after it.
+        /// </summary>
+        private static void ThrowIfBomForbidden(HttpResponseMessage response)
+        {
+            if (response.StatusCode != System.Net.HttpStatusCode.Forbidden) return;
+            throw new HttpRequestException(
+                "InvenTree refused access to BOM data (403 Forbidden). The API token's user lacks the " +
+                "'Bills of Material' permission — an InvenTree admin can grant it to the user's group.");
         }
 
         private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>
