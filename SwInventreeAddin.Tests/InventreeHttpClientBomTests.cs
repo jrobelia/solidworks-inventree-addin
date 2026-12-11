@@ -174,7 +174,7 @@ namespace SwInventreeAddin.Tests
         [Test]
         public void CreateBomLineAsync_Forbidden_NamesMissingBomPermission()
         {
-            // A role can view BOMs yet lack add/change, so Push fails after Load succeeded.
+            // A role can view BOMs yet lack add/change, so Push can fail on a BOM the add-in could read.
             var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
                 @"{ ""detail"": ""You do not have permission to perform this action."" }"));
 
