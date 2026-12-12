@@ -1,6 +1,6 @@
 # Coding Standards
 
-This file defines the coding standards for this project. It is the Standards-axis rulebook for `/review` — run by `/build-hitl`, `/fix`, and `/build-afk`'s review step — and the source of the agent verification command and module-design rules those skills apply.
+This file defines the coding standards for this project. It is the Standards-axis rulebook for `/code-review`, and the source of the agent verification command, the module-design rules, and the rules for handling review findings.
 
 ---
 
@@ -25,6 +25,8 @@ Build: `dotnet build "SwInventreeAddin/SwInventreeAddin.csproj" --disable-build-
 Solution build: `dotnet build "Solidworks Inventree Add-In.sln" --disable-build-servers` — builds the full solution, including the test project.
 
 Check: `dotnet format "Solidworks Inventree Add-In.sln" --verify-no-changes` — enforces the root `.editorconfig`; CI runs it on every push. `Microsoft.CodeAnalysis.NetAnalyzers` warnings surface inside `dotnet test` / `dotnet build`.
+
+Window captures: `dotnet test "SwInventreeAddin.Tests/SwInventreeAddin.Tests.csproj" --disable-build-servers --filter "Name~Capture_<Surface>"` renders a dialog or Task Pane surface to PNG without SolidWorks. `Name~Capture_` renders the whole catalog; `Name~Capture_<Surface>_<state>` renders one state. Each render writes `<Surface>-<state>.png` under `SwInventreeAddin.Tests/bin/Debug/net48/Captures/`. Captures are `[Explicit]`, so the normal suite skips them. The catalog lives in `SwInventreeAddin.Tests/Capture/SurfaceCapture.cs`; a new surface or state is one `Entry` plus its stub wiring.
 
 Notes:
 - All commands above use `--disable-build-servers` and `UseSharedCompilation=false` in `Directory.Build.props` to stop long-running `dotnet` and `VBCSCompiler` processes from holding file locks.
@@ -179,6 +181,29 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 
 ---
 
+## Review findings
+
+A finding is an opinion until checked against the code. Work every finding from `/code-review` through these steps:
+
+1. **Verify it.** Read the code it anchors to. A finding that is factually wrong or contradicts the spec is dismissed, with the reason recorded.
+2. **Fix it in this PR**, design smells included. Agents own design trade-offs, so the fix is theirs to make. After each fix, re-run the agent verification command and re-review the changed areas.
+3. **Leave it open only for one of three reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
+   - the fix breaks a stronger rule → **standing note** (below);
+   - it is real but outside the PR's scope → **filed issue**, with its number;
+   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`.
+4. **Cap at two fix-and-re-review passes.** At the cap the agent rules on what remains, using step 3, and records it.
+
+**Done when:** every finding is fixed, dismissed with a reason, or open for one of the three reasons, and the review table lists each one.
+
+### Calibrating smells
+
+These sharpen the smell baseline `/code-review` applies:
+
+- **Duplicated Code** is a finding when the repeated thing is a *decision* two sites must keep identical: a predicate, status mapping, default, or tuple. *Mandated scaffolding* is not a finding: test-arrange boilerplate, per-element XAML attribute conventions, stub literals, a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
+- **Mysterious Name** skips spec-verbatim names: an identifier or string dictated by ticket text or an ADR. A name that contradicts its behaviour is a Spec-axis finding.
+- Every finding anchors to a `file:line` or hunk header.
+- A finding with more than one possible fix names the preferred one: the smallest-interface fix.
+
 ## Standing notes
 
-A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded once in `REVIEW_NOTES` or the seam file with a revisit condition (`revisit if <trigger>`). Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
+A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded once in the PR's review table with a revisit condition (`revisit if <trigger>`). Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
