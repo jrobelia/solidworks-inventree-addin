@@ -8,6 +8,10 @@ A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree
 
 The user is the engineer and domain expert who is using this add-in. They are not a software developer.
 
+### Who owns the code?
+
+You do. Agents own this codebase's design and long-term maintainability; it outlives any one session, so leave it better than you found it. Make code-design decisions yourself. Bring the user SolidWorks, InvenTree, and behaviour questions, never a choice between code designs.
+
 ### Reporting
 
 When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
@@ -30,7 +34,11 @@ Custom skills live in `.devin/skills/`. `.agents/skills/` holds downloaded skill
 
 ## Design discipline
 
-Before any design decision that creates, changes, or removes a public seam, read `docs/agents/coding-standards.md` `## Module Design`, consult `/codebase-design`, and proceed only when you can state the seam declaration it requires.
+Required, not advisory. Before any change that creates, changes, or removes a public seam (including adding a parameter or member to an existing interface), read `docs/agents/coding-standards.md` `## Module Design`, consult `/codebase-design`, and proceed only when you can state the seam declaration it requires.
+
+## Review discipline
+
+Before any PR leaves draft, run `/code-review` against its base branch (usually `milestone-3`) and act on its findings per `docs/agents/coding-standards.md` `## What Reviewers Look For`.
 
 ## Spec discipline
 

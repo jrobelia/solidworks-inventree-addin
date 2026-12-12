@@ -177,6 +177,8 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 - A new visual pattern invented where a `design-language.md` pattern exists — cards, section headers, status bars, action rows — without being flagged in the PR.
 - `BrushStatus*` colors used for decoration rather than severity, or more than one `PrimaryButtonStyle` button in a dialog.
 
+**Findings get fixed.** A review finding, design smells included, is fixed in the PR that raised it, not logged as an accepted trade-off. A finding left open (a standing note below, or a deferral under [pr-conventions.md](pr-conventions.md)) carries a written justification in the PR body; "accepted trade-off" on its own is not one.
+
 ---
 
 ## Standing notes
