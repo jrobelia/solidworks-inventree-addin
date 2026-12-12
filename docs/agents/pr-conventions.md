@@ -1,45 +1,57 @@
 # Pull request conventions
 
-This doc owns the branch, PR body, and PR lifecycle conventions that `/build-hitl`, `/fix`, `/build-afk`, and `/qa` share. Skills should point here rather than repeat the rules.
+This doc owns the branch, commit, PR body, and merge conventions. Skills point here rather than repeat the rules.
+
+## Base branch
+
+Work targets the active milestone branch, not `main`. Cut every branch from it and open every PR against it. When unsure, read the base of an open PR: `gh api repos/{owner}/{repo}/pulls/<number> --jq .base.ref`.
 
 ## Branch names
 
-- Single build ticket: `build/issue-<number>`
-- Batch build (parent + children, one branch for all): `build/spec-<parent>-<child>-<child>-...` (e.g. `build/spec-44-45-46-47`)
-  - The first number is the parent spec; the rest are the child tickets in frontier order.
-- Chained batch (retired `build-afk-cloud`; one branch per child): `build/spec-<parent>-<child>` per child
-  - Each child PR targets the previous child branch; the first targets `PARENT_BRANCH`.
-- Fix: `fix/issue-<number>`
-- `/build-afk` implementer worktree branch: `afk/<ticket>` — internal to a run, never PR'd directly; the prior-work check searches for it across sessions
-- General agent work (git skill fallback): `devin/<issue-or-task-slug>`
+- Claude cloud sessions: the `claude/...` branch the session assigns. One PR per branch.
+- Local work, single ticket: `build/issue-<number>`.
+- Local work, batch (parent spec plus children on one branch): `build/spec-<parent>-<child>-<child>-...`, children in frontier order (e.g. `build/spec-44-45-46-47`).
+- Local work, bug: `fix/issue-<number>`.
 - If a name already exists, append or increment a trailing `-<N>` suffix until free.
 
-The branch is always cut from the branch the skill was invoked on (the `PARENT_BRANCH` in `/build-hitl` and `/fix`), or from the previous child branch in a chained `build-afk-cloud` (retired) run.
+A branch that has already merged is finished. Start new work on a fresh branch from the up-to-date milestone branch.
+
+## Commits
+
+- One clear reason per commit. Match the style of `git log --oneline -15` (`fix(task-pane): …`, `docs(agents): …`).
+- Reference the issue in the body: `Closes #<number>`, `Fixes #<number>`, or `Relates to #<number>`.
+- On Windows PowerShell, which has no heredoc, pass several `-m` flags, or write a long message to a temp file and `git commit -F` it.
 
 ## When to open a PR vs. update one
 
-- If the current branch already has an **open PR** and the work is related to that PR, push and update the existing PR body.
-- If the branch has **no open PR**, or the work is unrelated to an existing PR, push and open a new draft PR.
-- Always open PRs as **draft** so `/qa` can take them out of draft after verification.
+- If the branch already has an open PR and the work belongs to it, push and update that PR.
+- Otherwise push and open a new PR.
+- Open every PR as a **draft**. It leaves draft when `/qa` passes.
 
 ## PR body
 
-Open a draft PR with `gh pr create --draft --base <target>`, or update an existing PR with `gh pr edit <number>`.
+A PR body contains, in this order:
 
-A PR body contains:
-
-- `Closes #<ticket>` for each child ticket or bug issue; `Part of #<parent>` to reference a parent spec without closing it.
-- For a `/fix` PR, a one-line root cause and the regression test added.
+- `Closes #<ticket>` for each ticket or bug; `Part of #<parent>` to reference a parent spec without closing it.
+- **Design note**: when a public seam changed, the seam declaration and why this cut, in one paragraph.
+- For a bug fix: the root cause in one line and the regression test added.
 - Acceptance criteria copied from the ticket(s).
-- Build and test commands that were run.
-- Changed GUI flows and edge cases.
-- `### Review notes` — paste `/review`'s `REVIEW_NOTES` here, including any deferred or escalated findings.
-- `### Deferred and follow-up issues` — list YELLOW findings intentionally deferred with the user's explicit reason, and RED findings converted into follow-up issues with their issue numbers.
-- If the diff edits a `.puml`/`.pen` source or renames a shipped string, list the rendered artifacts it makes stale (generated PNGs, signed-off mockups) — the drift is visible at merge time instead of surfacing at the next visual check.
-- The `/qa` handoff line at the end:
+- **Evidence list**: each check run (test command and result, window captures with the images attached, live checks) and what it proves. See `workflow.md` `## Verification before QA`.
+- **Review table**: one row per finding from `/code-review`, with columns finding, disposition (fixed, dismissed, standing note, filed issue, behaviour question), and reason. See `coding-standards.md` `## Review findings`.
+- Changed GUI flows and edge cases, so the QA plan can target them.
+- If the diff edits a `.puml`/`.pen` source or renames a shipped string, the rendered artifacts it makes stale (generated PNGs, signed-off mockups).
+- The QA handoff line, last:
 
-  `Run /qa on this branch. /qa will take the PR out of draft if QA passes and ask whether to merge.`
+  `Run /qa on this branch. /qa takes the PR out of draft when QA passes and asks whether to merge.`
 
-## Milestone branch auto-close
+## Merging
 
-GitHub only auto-closes an issue when a commit or PR is merged into the **default** branch (usually `main`). When a PR targets a milestone branch like `milestone-3`, `Closes #N` or `Fixes #N` in the PR body or commit message will **not** auto-close the issue. After the PR lands, manually close the issue or add the `qa-verified`/`done` label.
+Merge only on the user's explicit yes, with a merge commit to match the repo's history:
+
+```
+gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=merge
+```
+
+Use squash or rebase only when the user asks. Delete the source branch after the merge.
+
+GitHub auto-closes an issue only when a PR merges into the **default** branch. A PR into a milestone branch leaves its `Closes #N` issues open, so close each one by hand after the merge, or add the `qa-verified` label.

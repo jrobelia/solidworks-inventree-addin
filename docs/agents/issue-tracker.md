@@ -33,3 +33,13 @@ This repo uses the conventions from `to-tickets`:
 - A child issue lists its blockers in a `## Blocked by` section, or uses the tracker's native blocking / sub-issue links when available.
 - To find child issues of parent `#N`, list open issues and filter for bodies containing `## Parent` followed by `#N`.
 - To order child issues by dependency, resolve each issue's `## Blocked by` references (or native blocking links). Match `## Blocked by` entries against issue numbers (`#M`), URLs, or titles of known child issues; if ambiguous, ask. Issues with no blockers come first; otherwise process blockers before the issue that depends on them.
+
+## Wayfinding operations
+
+How `/wayfinder` maps onto GitHub issues. Use `gh api` (REST); the `{owner}/{repo}` placeholders resolve from the clone.
+
+- **Map**: one issue labelled `wayfinder:map`.
+- **Ticket**: a native sub-issue of the map, labelled `wayfinder:<type>` (`research`, `prototype`, `grilling`, `task`). Attach it with `gh api repos/{owner}/{repo}/issues/<map>/sub_issues -X POST -F sub_issue_id=<ticket database id>`; the database id comes from `gh api repos/{owner}/{repo}/issues/<ticket> --jq .id`.
+- **Blocking**: native issue dependencies, per `triage-labels.md` `## Blocked issues`.
+- **Claim**: assign the ticket to the user driving the map.
+- **Frontier**: list the map's sub-issues (`gh api repos/{owner}/{repo}/issues/<map>/sub_issues`) and keep those that are open, unassigned, and have no open blocker.
