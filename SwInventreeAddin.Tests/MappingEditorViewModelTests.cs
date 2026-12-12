@@ -201,12 +201,12 @@ namespace SwInventreeAddin.Tests
         {
             var provider = new StubPropertyMappingProvider { Config = PropertyMappingConfig.WithDefaults() };
             var vm = CreateVm(provider);
-            vm.NoteTitle = new string('x', MappingEditorViewModel.MaxNoteTitleLength + 1);
+            vm.NoteTitle = new string('x', PropertyMappingConfig.MaxNoteTitleLength + 1);
 
             var saved = vm.Save();
 
             Assert.That((saved, vm.ErrorMessage),
-                Is.EqualTo((false, $"Note title must be {MappingEditorViewModel.MaxNoteTitleLength} characters or fewer.")));
+                Is.EqualTo((false, $"Note title must be {PropertyMappingConfig.MaxNoteTitleLength} characters or fewer.")));
         }
 
         [Test]

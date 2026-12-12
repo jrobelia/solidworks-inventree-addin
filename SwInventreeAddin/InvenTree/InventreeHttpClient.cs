@@ -32,6 +32,9 @@ namespace SwInventreeAddin.InvenTree
         /// </summary>
         internal const string AddinNoteMetadataKey = "sw_inventree_addin_notes";
 
+        /// <summary>InvenTree's cap on Note content, applied to the HTML the add-in sends.</summary>
+        internal const int MaxNoteContentLength = 50000;
+
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
         private readonly object _apiVersionLock = new object();
@@ -381,34 +384,39 @@ namespace SwInventreeAddin.InvenTree
             }
 
             var content = InventreeNoteContent.ToHtml(notes);
+            if (content.Length > MaxNoteContentLength)
+                throw new InvalidOperationException(
+                    $"The notes are too long for InvenTree ({content.Length} of {MaxNoteContentLength} characters once formatted).");
+
             var note = await FindAddinNoteAsync(pk, noteTitle).ConfigureAwait(false);
 
-            int notePk;
             if (note != null)
             {
+                // Tag before writing: if the content write then fails, the note is
+                // already ours, so a rename before the retry cannot orphan it.
+                if (!note.Tagged)
+                    await TagNoteAsync(note.Pk).ConfigureAwait(false);
                 await SendNoteAsync(new HttpMethod("PATCH"), $"/api/note/{note.Pk}/", new { content })
                     .ConfigureAwait(false);
-                if (note.Tagged) return;
-                notePk = note.Pk;
-            }
-            else
-            {
-                if (content.Length == 0) return;
-                notePk = await SendNoteAsync(HttpMethod.Post, "/api/note/", new
-                {
-                    model_type = "part",
-                    model_id = pk,
-                    title = noteTitle.Trim(),
-                    content,
-                }).ConfigureAwait(false);
-                if (notePk <= 0)
-                    throw new InvalidOperationException("InvenTree did not return a pk for the new note.");
+                return;
             }
 
-            await SendNoteAsync(new HttpMethod("PATCH"), $"/api/metadata/note/{notePk}/",
-                new { metadata = new Dictionary<string, object> { [AddinNoteMetadataKey] = true } })
-                .ConfigureAwait(false);
+            if (content.Length == 0) return;
+            var notePk = await SendNoteAsync(HttpMethod.Post, "/api/note/", new
+            {
+                model_type = "part",
+                model_id = pk,
+                title = noteTitle.Trim(),
+                content,
+            }).ConfigureAwait(false);
+            if (notePk <= 0)
+                throw new InvalidOperationException("InvenTree did not return a pk for the new note.");
+            await TagNoteAsync(notePk).ConfigureAwait(false);
         }
+
+        private Task<int> TagNoteAsync(int notePk) =>
+            SendNoteAsync(new HttpMethod("PATCH"), $"/api/metadata/note/{notePk}/",
+                new { metadata = new Dictionary<string, object> { [AddinNoteMetadataKey] = true } });
 
         public Task UpdatePartDescriptionAsync(int pk, string description) => PatchPartAsync(pk, new { description });
 
@@ -423,14 +431,7 @@ namespace SwInventreeAddin.InvenTree
             };
 
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
-
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                throw new HttpRequestException(
-                    "InvenTree rejected the API key (401 Unauthorized).");
-
-            if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException(
-                    $"InvenTree returned {(int)response.StatusCode} {response.StatusCode}");
+            ThrowOnFailure(response);
         }
 
         /// <summary>

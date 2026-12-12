@@ -38,6 +38,9 @@ namespace SwInventreeAddin.Config
         /// <summary>Built-in default for <see cref="NoteTitle"/>.</summary>
         public const string DefaultNoteTitle = "SW Note";
 
+        /// <summary>InvenTree caps a note title at 100 characters; a longer one would fail every Push.</summary>
+        public const int MaxNoteTitleLength = 100;
+
         /// <summary>
         /// Title of the InvenTree Note that carries the part's notes on servers
         /// that keep notes as Note objects (API v537+). Finds the note until the

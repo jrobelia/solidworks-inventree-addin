@@ -330,6 +330,42 @@ namespace SwInventreeAddin.Tests
             Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
         }
 
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_ContentWriteFails_NoteIsStillTagged()
+        {
+            var note = _server.AddNote(PartPk, Title, "<p>old</p>");
+            _server.NoteWriteStatus = HttpStatusCode.InternalServerError;
+
+            try { await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title); }
+            catch (HttpRequestException) { }
+
+            Assert.That(note.IsTagged, Is.True);
+        }
+
+        [Test]
+        public void UpdatePartNotesAsync_NoteApiServer_CreatedNoteHasNoPk_Throws()
+        {
+            _server.OmitPkOnCreate = true;
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
+        }
+
+        [Test]
+        public void UpdatePartNotesAsync_NoteApiServer_ContentTooLong_Throws()
+        {
+            var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, notes, Title));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_ContentTooLong_SendsNoNoteWrite()
+        {
+            var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
+            try { await CreateClient().UpdatePartNotesAsync(PartPk, notes, Title); }
+            catch (InvalidOperationException) { }
+
+            Assert.That(_server.NoteRequests.Any(r => r.Method != "GET"), Is.False);
+        }
+
         [TestCase("SMD 0402")]
         [TestCase("Line 1\nLine 2")]
         [TestCase("Ra < 1.6 & \"sealed\"")]
@@ -419,6 +455,9 @@ namespace SwInventreeAddin.Tests
             public HttpStatusCode NoteListStatus { get; set; } = HttpStatusCode.OK;
             public HttpStatusCode NoteWriteStatus { get; set; } = HttpStatusCode.OK;
             public HttpStatusCode MetadataWriteStatus { get; set; } = HttpStatusCode.OK;
+
+            /// <summary>Misbehave knob: a note create answers without the new note's pk.</summary>
+            public bool OmitPkOnCreate { get; set; }
             public List<FakeNote> Notes { get; } = new List<FakeNote>();
             public List<(string Method, string Path)> Requests { get; } = new List<(string, string)>();
 
@@ -547,7 +586,7 @@ namespace SwInventreeAddin.Tests
                     root.GetProperty("content").GetString() ?? "",
                     primary);
                 note.ModelType = root.GetProperty("model_type").GetString();
-                return Respond(HttpStatusCode.Created, note.ToJson());
+                return Respond(HttpStatusCode.Created, OmitPkOnCreate ? new { title = note.Title } : note.ToJson());
             }
 
             private HttpResponseMessage PatchNote(int pk, string body)

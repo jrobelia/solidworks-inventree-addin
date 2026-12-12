@@ -255,12 +255,9 @@ namespace SwInventreeAddin.UI
             return null;
         }
 
-        /// <summary>InvenTree caps a note title at 100 characters; a longer one would fail every Push.</summary>
-        internal const int MaxNoteTitleLength = 100;
-
         internal static string? ValidateNoteTitle(PropertyMappingConfig draft) =>
-            draft.NoteTitle != null && draft.NoteTitle.Trim().Length > MaxNoteTitleLength
-                ? $"Note title must be {MaxNoteTitleLength} characters or fewer."
+            draft.NoteTitle != null && draft.NoteTitle.Trim().Length > PropertyMappingConfig.MaxNoteTitleLength
+                ? $"Note title must be {PropertyMappingConfig.MaxNoteTitleLength} characters or fewer."
                 : null;
 
         internal static string? ValidateBomAliases(PropertyMappingConfig draft)

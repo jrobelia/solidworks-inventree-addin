@@ -17,7 +17,7 @@ A SolidWorks custom property on a part or assembly document.
 _Avoid_: custom property, SW property
 
 **Property Mapping**:
-The user-configurable JSON file that maps InvenTree field names (name, notes, revision, description, IPN) to corresponding SolidWorks Document Property names, and that maps SolidWorks BOM column headers to InvenTree BOM line item fields.
+The user-configurable JSON file that maps InvenTree field names (name, notes, revision, description, IPN) to corresponding SolidWorks Document Property names, and that maps SolidWorks BOM column headers to InvenTree BOM line item fields. It also holds the **Note Title**.
 _Avoid_: field mapping, property config
 
 **Property Mappings**:
@@ -68,6 +68,13 @@ _Avoid_: BOM sync, BOM check
 **BOM Keyword**:
 A user-configurable string the engineer includes in their SolidWorks BOM feature name (e.g., "InvenTree BOM") to identify which table to use during BOM Compare. Defaults to `"inventree"`.
 _Avoid_: BOM filter, table name, BOM template
+
+**SW Note**:
+The one InvenTree Note per part that carries the **Notes** the add-in Fetches and Pushes, on servers that keep notes as Note objects (InvenTree API v537+). The add-in marks it with a metadata tag on its first Push; until then it is the oldest note on the part titled with the **Note Title**. Other notes on the part are never written.
+_Avoid_: primary note (the primary flag plays no part)
+
+**Note Title**:
+The **Property Mapping** setting that names the **SW Note** (default "SW Note"; any language). It finds an untagged note and titles the notes the add-in creates; a tagged note keeps working after it is renamed.
 
 **BOM Column Alias**:
 A comma-separated list of SolidWorks BOM column header names that the add-in treats as the same InvenTree BOM line item field (e.g. IPN, Qty, Reference, Note).
