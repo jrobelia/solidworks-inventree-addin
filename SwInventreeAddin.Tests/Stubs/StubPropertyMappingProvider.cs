@@ -49,6 +49,9 @@ namespace SwInventreeAddin.Tests.Stubs
             return PropertyMappingProvider.Classify(Config, ResolvedFilePath, Source);
         }
 
+        /// <summary>Mirrors production: the stored config, no event, no health evaluation.</summary>
+        public PropertyMappingConfig PeekConfig() => Config.Clone();
+
         public MappingResult ValidateMapping(PropertyMappingConfig config)
             => PropertyMappingProvider.Classify(config, ResolvedFilePath, Source);
 

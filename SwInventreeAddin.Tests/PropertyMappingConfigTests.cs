@@ -4,7 +4,7 @@ using SwInventreeAddin.Config;
 namespace SwInventreeAddin.Tests
 {
     // ---------------------------------------------------------------------------
-    // Issue #394: the InvenTree Note title the notes path uses.
+    // Issue #394: the Note Title setting defaults to "SW Note".
     // ---------------------------------------------------------------------------
     [TestFixture]
     public class PropertyMappingConfigTests
@@ -14,30 +14,6 @@ namespace SwInventreeAddin.Tests
         {
             Assert.That(PropertyMappingConfig.WithDefaults().NoteTitle,
                 Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
-        }
-
-        [Test]
-        public void EffectiveNoteTitle_Missing_IsDefaultNoteTitle()
-        {
-            var config = new PropertyMappingConfig { NoteTitle = null };
-
-            Assert.That(config.EffectiveNoteTitle, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
-        }
-
-        [Test]
-        public void EffectiveNoteTitle_Blank_IsDefaultNoteTitle()
-        {
-            var config = new PropertyMappingConfig { NoteTitle = "   " };
-
-            Assert.That(config.EffectiveNoteTitle, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
-        }
-
-        [Test]
-        public void EffectiveNoteTitle_Set_IsTrimmedSetting()
-        {
-            var config = new PropertyMappingConfig { NoteTitle = "  Notiz SW  " };
-
-            Assert.That(config.EffectiveNoteTitle, Is.EqualTo("Notiz SW"));
         }
 
         [Test]

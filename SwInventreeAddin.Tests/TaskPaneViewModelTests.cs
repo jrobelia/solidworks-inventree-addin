@@ -2512,7 +2512,7 @@ namespace SwInventreeAddin.Tests
         public Task UpdatePartNameAsync(int pk, string name)
             => Task.CompletedTask;
 
-        public Task UpdatePartNotesAsync(int pk, string notes, string noteTitle)
+        public Task UpdatePartNotesAsync(int pk, string notes)
             => Task.CompletedTask;
 
         public Task UpdatePartDescriptionAsync(int pk, string description)
@@ -2534,7 +2534,7 @@ namespace SwInventreeAddin.Tests
         public Task<int> CreatePartAsync(int categoryPk, string name, string? ipn = null, PartCreationFlags? flags = null)
             => Task.FromResult(0);
 
-        public Task<InventreePart?> GetPartByPkAsync(int pk, string? noteTitle = null)
+        public Task<InventreePart?> GetPartByPkAsync(int pk)
             => Task.FromResult<InventreePart?>(null);
 
         public Task<System.Collections.Generic.IReadOnlyList<SwInventreeAddin.Bom.InventreeBomLine>> GetBomAsync(int assemblyPk)
@@ -2549,7 +2549,7 @@ namespace SwInventreeAddin.Tests
             string reference, string note, bool consumable, bool optional)
             => Task.CompletedTask;
 
-        public Task<System.Collections.Generic.IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn, string? noteTitle = null)
+        public Task<System.Collections.Generic.IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn)
             => throw new System.Net.Http.HttpRequestException("simulated network error");
 
         public Uri? GetPartWebUrl(int pk)

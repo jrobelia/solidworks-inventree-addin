@@ -30,12 +30,18 @@ namespace SwInventreeAddin.Tests
         private const string Title = PropertyMappingConfig.DefaultNoteTitle;
 
         private FakeNoteServer _server = null!;
+        private string _noteTitle = null!;
 
         [SetUp]
-        public void SetUp() => _server = new FakeNoteServer(InventreeHttpClient.NoteApiMinVersion);
+        public void SetUp()
+        {
+            _server = new FakeNoteServer(InventreeHttpClient.NoteApiMinVersion);
+            _noteTitle = Title;
+        }
 
         private InventreeHttpClient CreateClient() =>
-            new InventreeHttpClient(new HttpClient(_server) { BaseAddress = new Uri(BaseUrl) }, ApiKey);
+            new InventreeHttpClient(new HttpClient(_server) { BaseAddress = new Uri(BaseUrl) }, ApiKey,
+                noteTitle: () => _noteTitle);
 
         private void UseLegacyServer(string partNotes)
         {
@@ -49,7 +55,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("SMD 0402"));
         }
@@ -59,7 +65,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            var parts = await CreateClient().GetPartsByIpnAsync(FakeNoteServer.Ipn, Title);
+            var parts = await CreateClient().GetPartsByIpnAsync(FakeNoteServer.Ipn);
 
             Assert.That(parts.Single().Notes, Is.EqualTo("SMD 0402"));
         }
@@ -70,7 +76,7 @@ namespace SwInventreeAddin.Tests
             _server.AddNote(PartPk, Title, "<p>by title</p>");
             _server.AddNote(PartPk, "Renamed", "<p>tagged</p>").Tag();
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("tagged"));
         }
@@ -80,7 +86,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, "  sw note ", "<p>SMD 0402</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("SMD 0402"));
         }
@@ -91,7 +97,7 @@ namespace SwInventreeAddin.Tests
             _server.AddNote(PartPk, Title, "<p>oldest</p>");
             _server.AddNote(PartPk, Title, "<p>newer</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("oldest"));
         }
@@ -102,7 +108,7 @@ namespace SwInventreeAddin.Tests
             _server.AddNote(PartPk, "Note", "<p>primary</p>", primary: true);
             _server.AddNote(PartPk, Title, "<p>titled</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("titled"));
         }
@@ -112,7 +118,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, "Note", "<p>other</p>", primary: true);
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.Empty);
         }
@@ -122,7 +128,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddTemplate(Title, "<p>template</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.Empty);
         }
@@ -132,19 +138,9 @@ namespace SwInventreeAddin.Tests
         {
             var note = _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            await CreateClient().GetPartByPkAsync(PartPk, Title);
-
-            Assert.That(note.IsTagged, Is.False);
-        }
-
-        [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_NoNoteTitle_SendsNoNoteRequest()
-        {
-            _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
-
             await CreateClient().GetPartByPkAsync(PartPk);
 
-            Assert.That(_server.NoteRequests, Is.Empty);
+            Assert.That(note.IsTagged, Is.False);
         }
 
         [Test]
@@ -153,7 +149,7 @@ namespace SwInventreeAddin.Tests
             _server.AddNote(PartPk, Title,
                 "<h2>Finish</h2><p>Anodise &amp; seal<br>Ra &lt; 1.6</p><ul><li>Black</li></ul>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo("Finish\nAnodise & seal\nRa < 1.6\nBlack"));
         }
@@ -162,7 +158,7 @@ namespace SwInventreeAddin.Tests
         public void GetPartByPkAsync_NoteApiServer_NoteListFails_Throws()
         {
             _server.NoteListStatus = HttpStatusCode.InternalServerError;
-            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().GetPartByPkAsync(PartPk, Title));
+            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().GetPartByPkAsync(PartPk));
         }
 
         [Test]
@@ -170,7 +166,7 @@ namespace SwInventreeAddin.Tests
         {
             UseLegacyServer("legacy notes");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk, Title);
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo(_server.LegacyPartNotes));
         }
@@ -180,7 +176,7 @@ namespace SwInventreeAddin.Tests
         {
             UseLegacyServer("legacy notes");
 
-            await CreateClient().GetPartByPkAsync(PartPk, Title);
+            await CreateClient().GetPartByPkAsync(PartPk);
 
             Assert.That(_server.NoteRequests, Is.Empty);
         }
@@ -202,7 +198,7 @@ namespace SwInventreeAddin.Tests
         {
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(note.Content, Is.EqualTo("<p>new</p>"));
         }
@@ -212,7 +208,7 @@ namespace SwInventreeAddin.Tests
         {
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(note.IsTagged, Is.True);
         }
@@ -223,7 +219,7 @@ namespace SwInventreeAddin.Tests
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
             note.Metadata["other_plugin"] = "keep";
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(note.Metadata["other_plugin"], Is.EqualTo("keep"));
         }
@@ -233,7 +229,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, Title, "<p>old</p>").Tag();
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(_server.Requests.Any(r => r.Method == "PATCH" && r.Path.StartsWith("/api/metadata/", StringComparison.Ordinal)),
                 Is.False);
@@ -244,10 +240,10 @@ namespace SwInventreeAddin.Tests
         {
             var client = CreateClient();
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
-            await client.UpdatePartNotesAsync(PartPk, "first", Title);
+            await client.UpdatePartNotesAsync(PartPk, "first");
             note.Title = "Renamed in InvenTree";
 
-            await client.UpdatePartNotesAsync(PartPk, "second", Title);
+            await client.UpdatePartNotesAsync(PartPk, "second");
 
             Assert.That(note.Content, Is.EqualTo("<p>second</p>"));
         }
@@ -257,10 +253,10 @@ namespace SwInventreeAddin.Tests
         {
             var client = CreateClient();
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
-            await client.UpdatePartNotesAsync(PartPk, "first", Title);
+            await client.UpdatePartNotesAsync(PartPk, "first");
             note.Title = "Renamed in InvenTree";
 
-            await client.UpdatePartNotesAsync(PartPk, "second", Title);
+            await client.UpdatePartNotesAsync(PartPk, "second");
 
             Assert.That(_server.Notes, Has.Count.EqualTo(1));
         }
@@ -271,7 +267,7 @@ namespace SwInventreeAddin.Tests
             _server.AddNote(PartPk, Title, "<p>old</p>");
             var other = _server.AddNote(PartPk, "Note", "<p>keep me</p>", primary: true);
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That((other.Content, other.IsTagged), Is.EqualTo(("<p>keep me</p>", false)));
         }
@@ -281,7 +277,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, "Note", "<p>keep me</p>", primary: true);
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", "  " + Title + " ");
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             var created = _server.Notes.Last();
             Assert.That(
@@ -292,7 +288,7 @@ namespace SwInventreeAddin.Tests
         [Test]
         public async Task UpdatePartNotesAsync_NoteApiServer_NoMatchingNoteAndEmptyNotes_CreatesNothing()
         {
-            await CreateClient().UpdatePartNotesAsync(PartPk, "  ", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "  ");
 
             Assert.That(_server.Notes, Is.Empty);
         }
@@ -302,7 +298,7 @@ namespace SwInventreeAddin.Tests
         {
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, string.Empty, Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, string.Empty);
 
             Assert.That(note.Content, Is.Empty);
         }
@@ -310,7 +306,7 @@ namespace SwInventreeAddin.Tests
         [Test]
         public async Task UpdatePartNotesAsync_NoteApiServer_DoesNotPatchPartNotesField()
         {
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(_server.Requests.Any(r => r.Method == "PATCH" && r.Path == $"/api/part/{PartPk}/"), Is.False);
         }
@@ -319,7 +315,7 @@ namespace SwInventreeAddin.Tests
         public void UpdatePartNotesAsync_NoteApiServer_WriteFails_Throws()
         {
             _server.NoteWriteStatus = HttpStatusCode.Forbidden;
-            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
+            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new"));
         }
 
         [Test]
@@ -327,7 +323,7 @@ namespace SwInventreeAddin.Tests
         {
             _server.AddNote(PartPk, Title, "<p>old</p>");
             _server.MetadataWriteStatus = HttpStatusCode.Forbidden;
-            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
+            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new"));
         }
 
         [Test]
@@ -336,7 +332,7 @@ namespace SwInventreeAddin.Tests
             var note = _server.AddNote(PartPk, Title, "<p>old</p>");
             _server.NoteWriteStatus = HttpStatusCode.InternalServerError;
 
-            try { await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title); }
+            try { await CreateClient().UpdatePartNotesAsync(PartPk, "new"); }
             catch (HttpRequestException) { }
 
             Assert.That(note.IsTagged, Is.True);
@@ -346,21 +342,21 @@ namespace SwInventreeAddin.Tests
         public void UpdatePartNotesAsync_NoteApiServer_CreatedNoteHasNoPk_Throws()
         {
             _server.OmitPkOnCreate = true;
-            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new"));
         }
 
         [Test]
         public void UpdatePartNotesAsync_NoteApiServer_ContentTooLong_Throws()
         {
             var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
-            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, notes, Title));
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, notes));
         }
 
         [Test]
         public async Task UpdatePartNotesAsync_NoteApiServer_ContentTooLong_SendsNoNoteWrite()
         {
             var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
-            try { await CreateClient().UpdatePartNotesAsync(PartPk, notes, Title); }
+            try { await CreateClient().UpdatePartNotesAsync(PartPk, notes); }
             catch (InvalidOperationException) { }
 
             Assert.That(_server.NoteRequests.Any(r => r.Method != "GET"), Is.False);
@@ -373,8 +369,8 @@ namespace SwInventreeAddin.Tests
         {
             var client = CreateClient();
 
-            await client.UpdatePartNotesAsync(PartPk, notes, Title);
-            var part = await client.GetPartByPkAsync(PartPk, Title);
+            await client.UpdatePartNotesAsync(PartPk, notes);
+            var part = await client.GetPartByPkAsync(PartPk);
 
             Assert.That(part!.Notes, Is.EqualTo(notes));
         }
@@ -384,7 +380,7 @@ namespace SwInventreeAddin.Tests
         {
             UseLegacyServer("old");
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(_server.LegacyPartNotes, Is.EqualTo("new"));
         }
@@ -394,9 +390,65 @@ namespace SwInventreeAddin.Tests
         {
             UseLegacyServer("old");
 
-            await CreateClient().UpdatePartNotesAsync(PartPk, "new", Title);
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
 
             Assert.That(_server.NoteRequests, Is.Empty);
+        }
+
+        // ── Note title ────────────────────────────────────────────────────────
+
+        [Test]
+        public async Task GetPartByPkAsync_NoteApiServer_MatchesConfiguredTitle()
+        {
+            _noteTitle = "Notiz SW";
+            _server.AddNote(PartPk, Title, "<p>default title</p>");
+            _server.AddNote(PartPk, "Notiz SW", "<p>configured title</p>");
+
+            var part = await CreateClient().GetPartByPkAsync(PartPk);
+
+            Assert.That(part!.Notes, Is.EqualTo("configured title"));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_TitleChangedAfterConstruction_UsesNewTitle()
+        {
+            var client = CreateClient();
+            _noteTitle = "Notiz SW";
+
+            await client.UpdatePartNotesAsync(PartPk, "new");
+
+            Assert.That(_server.Notes.Single().Title, Is.EqualTo("Notiz SW"));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_PaddedTitle_CreatesTrimmedTitle()
+        {
+            _noteTitle = "  Notiz SW ";
+
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
+
+            Assert.That(_server.Notes.Single().Title, Is.EqualTo("Notiz SW"));
+        }
+
+        [TestCase("")]
+        [TestCase("   ")]
+        public async Task UpdatePartNotesAsync_NoteApiServer_BlankTitle_CreatesDefaultTitle(string blank)
+        {
+            _noteTitle = blank;
+
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
+
+            Assert.That(_server.Notes.Single().Title, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_NoTitleSource_CreatesDefaultTitle()
+        {
+            var client = new InventreeHttpClient(new HttpClient(_server) { BaseAddress = new Uri(BaseUrl) }, ApiKey);
+
+            await client.UpdatePartNotesAsync(PartPk, "new");
+
+            Assert.That(_server.Notes.Single().Title, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
         }
 
         // ── Version gate ──────────────────────────────────────────────────────
@@ -406,8 +458,8 @@ namespace SwInventreeAddin.Tests
         {
             var client = CreateClient();
 
-            await client.UpdatePartNotesAsync(PartPk, "one", Title);
-            await client.UpdatePartNotesAsync(PartPk, "two", Title);
+            await client.UpdatePartNotesAsync(PartPk, "one");
+            await client.UpdatePartNotesAsync(PartPk, "two");
 
             Assert.That(_server.Requests.Count(r => r.Path == "/api/"), Is.EqualTo(1));
         }
@@ -416,7 +468,7 @@ namespace SwInventreeAddin.Tests
         public void UpdatePartNotesAsync_ApiVersionReadFails_Throws()
         {
             _server.ApiRootStatus = HttpStatusCode.ServiceUnavailable;
-            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new", Title));
+            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new"));
         }
 
         [Test]
@@ -424,11 +476,11 @@ namespace SwInventreeAddin.Tests
         {
             var client = CreateClient();
             _server.ApiRootStatus = HttpStatusCode.ServiceUnavailable;
-            try { await client.UpdatePartNotesAsync(PartPk, "first", Title); }
+            try { await client.UpdatePartNotesAsync(PartPk, "first"); }
             catch (HttpRequestException) { }
             _server.ApiRootStatus = HttpStatusCode.OK;
 
-            await client.UpdatePartNotesAsync(PartPk, "second", Title);
+            await client.UpdatePartNotesAsync(PartPk, "second");
 
             Assert.That(_server.Notes.Single().Content, Is.EqualTo("<p>second</p>"));
         }

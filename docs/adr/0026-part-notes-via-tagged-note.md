@@ -36,9 +36,15 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   read throws and is not cached; guessing "legacy" would recreate the silent
   no-op on a new server. A part record that still carries `notes` is a legacy
   server and costs no extra request.
-- **Seam.** `GetPartByPkAsync` / `GetPartsByIpnAsync` take an optional
-  `noteTitle`; Part Sync passes the mapping's title, while BOM Compare passes
-  none and pays no note requests. `UpdatePartNotesAsync` takes the title.
+- **Seam: `IInventreeClient` is unchanged.** All notes behaviour lives inside
+  `InventreeHttpClient`; callers still just fetch a part and push notes. The
+  title is configuration of that adapter, not a call parameter: its constructor
+  accepts a `Func<string>` that `SwAddin` wires to the current Property
+  Mapping (via `PeekConfig`), read once per notes operation so a changed mapping applies without
+  rebuilding the client. A blank title falls back to the default inside the
+  client. An earlier draft threaded an optional `noteTitle` through the fetch
+  methods and the Part Sync push table; it was withdrawn because "no title"
+  silently meant "no notes" and every caller had to know about notes.
 - **Content format.** Note content is HTML. Push encodes the plain text from
   the SolidWorks property (`<p>` with `<br>` line breaks); Fetch strips markup
   back to plain text. Rich formatting made in the web editor does not survive a
@@ -68,7 +74,14 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   (the first Push then tags them).
 - Changing `NoteTitle` later does not affect already-tagged notes; untagged
   notes with the old title are no longer found.
-- Fetch on v537+ costs one note-list request plus one metadata request per note
-  on the part.
+- Every part fetch on v537+ (`GetPartByPkAsync`, `GetPartsByIpnAsync`) costs one
+  note-list request plus one metadata request per note on the part — including
+  BOM Compare's lookups of SolidWorks-only lines. `GetBomAsync`'s sub-part
+  fan-out skips notes, so a BOM's own lines cost nothing extra.
+- The title source runs off the STA thread, so it reads the mapping through
+  `IPropertyMappingProvider.PeekConfig` — a disk read that never raises
+  `MappingChanged` (whose Settings subscriber does not marshal) and never writes
+  first-run defaults. `GetMappingResult` stays the STA-side read that tracks
+  Mapping Health.
 - Pushing notes replaces any web-editor formatting in that note with plain
   paragraphs — the overwrite the Push confirmation already warns of.

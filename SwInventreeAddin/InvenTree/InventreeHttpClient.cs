@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SwInventreeAddin.Bom;
+using SwInventreeAddin.Config;
 using SwInventreeAddin.Logging;
 
 namespace SwInventreeAddin.InvenTree
@@ -37,13 +38,28 @@ namespace SwInventreeAddin.InvenTree
 
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
+        private readonly Func<string> _noteTitle;
         private readonly object _apiVersionLock = new object();
         private Task<int>? _apiVersion;
 
-        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
+        /// <param name="noteTitle">
+        /// The title that identifies the add-in's Note on a part until the note is
+        /// tagged (API v537+). Read once per notes operation, so a changed
+        /// Property Mapping takes effect without rebuilding the client. Defaults to
+        /// <see cref="PropertyMappingConfig.DefaultNoteTitle"/>.
+        /// </param>
+        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null,
+            Func<string>? noteTitle = null)
         {
             _httpClient = httpClient;
             _logger = logger ?? new NullAddinLogger();
+            var source = noteTitle ?? (() => PropertyMappingConfig.DefaultNoteTitle);
+            // InvenTree requires a note title, so a blank one falls back to the default.
+            _noteTitle = () =>
+            {
+                var title = source();
+                return string.IsNullOrWhiteSpace(title) ? PropertyMappingConfig.DefaultNoteTitle : title.Trim();
+            };
             // Set the auth header once — the API key never changes during the session.
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Token", apiKey);
@@ -62,7 +78,7 @@ namespace SwInventreeAddin.InvenTree
             return parts[0];
         }
 
-        public async Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn, string? noteTitle = null)
+        public async Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn)
         {
             // IPN comes from SolidWorks custom properties (user-controlled) — must be encoded
             // to prevent query-string injection (e.g. "ABC&limit=0").
@@ -91,7 +107,7 @@ namespace SwInventreeAddin.InvenTree
                 int pk = el.TryGetProperty("pk", out var pkProp) ? pkProp.GetInt32() : 0;
                 if (pk > 0)
                 {
-                    var detail = await FetchDetailAsync(pk, noteTitle).ConfigureAwait(false);
+                    var detail = await FetchDetailAsync(pk, resolveNotes: true).ConfigureAwait(false);
                     if (detail != null) { parts.Add(detail); continue; }
                 }
                 parts.Add(new InventreePart
@@ -109,11 +125,12 @@ namespace SwInventreeAddin.InvenTree
         /// <summary>
         /// Fetches a single part record from /api/part/{pk}/.
         /// Returns null when the server returns a non-success status.
-        /// With a <paramref name="noteTitle"/>, a part whose record carries no
-        /// <c>notes</c> field (API v537+) takes its notes from the add-in's Note;
-        /// BOM fan-out passes none so each sub-part costs one request.
+        /// With <paramref name="resolveNotes"/>, a part whose record carries no
+        /// <c>notes</c> field (API v537+) takes its notes from the add-in's Note.
+        /// GetBomAsync's sub-part fan-out reads only IPN and revision, so it
+        /// leaves this off and each sub-part costs one request.
         /// </summary>
-        private async Task<InventreePart?> FetchDetailAsync(int pk, string? noteTitle = null)
+        private async Task<InventreePart?> FetchDetailAsync(int pk, bool resolveNotes = false)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/part/{pk}/");
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
@@ -126,10 +143,10 @@ namespace SwInventreeAddin.InvenTree
             var detail = doc.RootElement;
 
             var notes = GetString(detail, "notes");
-            if (noteTitle != null && !HasProperty(detail, "notes") &&
+            if (resolveNotes && !HasProperty(detail, "notes") &&
                 await SupportsNoteApiAsync().ConfigureAwait(false))
             {
-                var note = await FindAddinNoteAsync(pk, noteTitle).ConfigureAwait(false);
+                var note = await FindAddinNoteAsync(pk, _noteTitle()).ConfigureAwait(false);
                 notes = note == null ? string.Empty : InventreeNoteContent.ToPlainText(note.Content);
             }
 
@@ -252,8 +269,8 @@ namespace SwInventreeAddin.InvenTree
             throw new InvalidOperationException("InvenTree did not return a pk for the new part.");
         }
 
-        public Task<InventreePart?> GetPartByPkAsync(int pk, string? noteTitle = null) =>
-            FetchDetailAsync(pk, noteTitle);
+        public Task<InventreePart?> GetPartByPkAsync(int pk) =>
+            FetchDetailAsync(pk, resolveNotes: true);
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
@@ -370,12 +387,12 @@ namespace SwInventreeAddin.InvenTree
 
         /// <summary>
         /// Pushes notes to the part. From API v537 the add-in's Note is patched —
-        /// found by its metadata tag, else the oldest note titled
-        /// <paramref name="noteTitle"/> — and tagged if it was not yet; a part
+        /// found by its metadata tag, else the oldest note with the configured
+        /// note title — and tagged if it was not yet; a part
         /// with neither gets a new tagged note. Other notes on the part are never
         /// written. Older servers take the legacy <c>notes</c> field.
         /// </summary>
-        public async Task UpdatePartNotesAsync(int pk, string notes, string noteTitle)
+        public async Task UpdatePartNotesAsync(int pk, string notes)
         {
             if (!await SupportsNoteApiAsync().ConfigureAwait(false))
             {
@@ -388,6 +405,7 @@ namespace SwInventreeAddin.InvenTree
                 throw new InvalidOperationException(
                     $"The notes are too long for InvenTree ({content.Length} of {MaxNoteContentLength} characters once formatted).");
 
+            var noteTitle = _noteTitle();
             var note = await FindAddinNoteAsync(pk, noteTitle).ConfigureAwait(false);
 
             if (note != null)
@@ -406,7 +424,7 @@ namespace SwInventreeAddin.InvenTree
             {
                 model_type = "part",
                 model_id = pk,
-                title = noteTitle.Trim(),
+                title = noteTitle,
                 content,
             }).ConfigureAwait(false);
             if (notePk <= 0)

@@ -135,6 +135,20 @@ namespace SwInventreeAddin.Config
         }
 
         /// <inheritdoc/>
+        public PropertyMappingConfig PeekConfig()
+        {
+            var path = !string.IsNullOrEmpty(_sourcePath) ? _sourcePath! : _localPath;
+            try
+            {
+                return File.Exists(path) ? Fetch(path) : new PropertyMappingConfig();
+            }
+            catch (InvalidOperationException)
+            {
+                return new PropertyMappingConfig();
+            }
+        }
+
+        /// <inheritdoc/>
         public MappingResult ValidateMapping(PropertyMappingConfig config)
             => Classify(config, ResolvePath(), ResolveSource());
 

@@ -563,7 +563,11 @@ namespace SwInventreeAddin.AddIn
             {
                 BaseAddress = new System.Uri(config.Url),
             };
-            return new InventreeHttpClient(_httpClient, config.ApiKey, _logger);
+            // The note title is read from the Property Mapping per notes operation,
+            // through the field, so a mapping swapped in by Settings applies at once.
+            // PeekConfig, not GetMappingResult: the client reads it off the STA thread.
+            return new InventreeHttpClient(_httpClient, config.ApiKey, _logger,
+                () => _mappingProvider?.PeekConfig().NoteTitle ?? string.Empty);
         }
 
         // One bounded probe per session (#241) — the same ~4s machinery the

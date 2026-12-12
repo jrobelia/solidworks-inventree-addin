@@ -10,12 +10,7 @@ namespace SwInventreeAddin.InvenTree
         Task<InventreePart?> GetPartByIpnAsync(string ipn);
         Task UpdatePartRevisionAsync(int pk, string revision);
         Task UpdatePartNameAsync(int pk, string name);
-        /// <summary>
-        /// Pushes notes to the part. On servers that keep notes as Note objects
-        /// (API v537+), writes the add-in's Note — the one it tagged, else the
-        /// oldest titled <paramref name="noteTitle"/>, else a new one with that title.
-        /// </summary>
-        Task UpdatePartNotesAsync(int pk, string notes, string noteTitle);
+        Task UpdatePartNotesAsync(int pk, string notes);
         Task UpdatePartDescriptionAsync(int pk, string description);
         Task UploadPartImageAsync(int pk, byte[] pngData);
         Task<byte[]?> DownloadImageAsync(string url);
@@ -30,10 +25,8 @@ namespace SwInventreeAddin.InvenTree
         /// <summary>Creates a new part and returns its server-assigned PK.</summary>
         Task<int> CreatePartAsync(int categoryPk, string name, string? ipn = null, PartCreationFlags? flags = null);
 
-        /// <summary>Fetches a single part by its primary key. Returns null when not found.
-        /// On API v537+ servers <see cref="InventreePart.Notes"/> is read from the
-        /// add-in's Note only when <paramref name="noteTitle"/> is given; otherwise it is empty.</summary>
-        Task<InventreePart?> GetPartByPkAsync(int pk, string? noteTitle = null);
+        /// <summary>Fetches a single part by its primary key. Returns null when not found.</summary>
+        Task<InventreePart?> GetPartByPkAsync(int pk);
 
         /// <summary>Returns all BOM lines for the given assembly part PK.
         /// Populates Validated and HasSubstitutes from the response.</summary>
@@ -49,9 +42,8 @@ namespace SwInventreeAddin.InvenTree
             string reference, string note, bool consumable, bool optional);
 
         /// <summary>Returns ALL parts matching the given IPN. May return 0, 1, or many.
-        /// Never truncates. Callers handle the multi-result case explicitly.
-        /// <paramref name="noteTitle"/> as for <see cref="GetPartByPkAsync"/>.</summary>
-        Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn, string? noteTitle = null);
+        /// Never truncates. Callers handle the multi-result case explicitly.</summary>
+        Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn);
 
         /// <summary>Builds the public InvenTree part detail URL for the given PK.
         /// Returns null when no server base address is configured.</summary>

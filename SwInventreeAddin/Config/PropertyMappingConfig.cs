@@ -45,18 +45,11 @@ namespace SwInventreeAddin.Config
         /// Title of the InvenTree Note that carries the part's notes on servers
         /// that keep notes as Note objects (API v537+). Finds the note until the
         /// add-in has tagged it, and titles the notes the add-in creates.
-        /// Optional: older mapping files without it use <see cref="DefaultNoteTitle"/>.
+        /// Optional: a missing or blank value means <see cref="DefaultNoteTitle"/>,
+        /// because InvenTree requires a note title.
         /// </summary>
         public string? NoteTitle { get; set; }
 
-        /// <summary>
-        /// The title the notes path uses: <see cref="NoteTitle"/> trimmed, or
-        /// <see cref="DefaultNoteTitle"/> when blank. InvenTree requires a note
-        /// title, so a blank setting cannot mean "no title".
-        /// </summary>
-        [JsonIgnore]
-        public string EffectiveNoteTitle =>
-            string.IsNullOrWhiteSpace(NoteTitle) ? DefaultNoteTitle : NoteTitle!.Trim();
 
         // BOM column header mappings (comma-separated aliases, case-insensitive)
         public string? BomColumnIpn { get; set; }

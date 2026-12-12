@@ -376,9 +376,8 @@ namespace SwInventreeAddin
                 return InvalidOp("Drawings are not supported.");
 
             var stampedPk = document.StampedPartPk;
-            var noteTitle = mappingResult.Config.EffectiveNoteTitle;
             if (stampedPk > 0)
-                return await FetchByPkAsync(token, stampedPk, noteTitle).ConfigureAwait(false);
+                return await FetchByPkAsync(token, stampedPk).ConfigureAwait(false);
 
             // An entry-time document transition makes the ipn argument
             // untrusted — it was captured against the superseded document (or
@@ -390,10 +389,10 @@ namespace SwInventreeAddin
             if (string.IsNullOrEmpty(ipn))
                 return InvalidOp("No IPN to fetch.");
 
-            return await FetchByIpnAsync(token, ipn, noteTitle).ConfigureAwait(false);
+            return await FetchByIpnAsync(token, ipn).ConfigureAwait(false);
         }
 
-        private async Task<PartSyncResult> FetchByPkAsync(PartSyncOperationToken token, int stampedPk, string noteTitle)
+        private async Task<PartSyncResult> FetchByPkAsync(PartSyncOperationToken token, int stampedPk)
         {
             InventreePart? part = null;
             byte[]? thumb = null;
@@ -401,7 +400,7 @@ namespace SwInventreeAddin
 
             try
             {
-                part = await _client!.GetPartByPkAsync(stampedPk, noteTitle).ConfigureAwait(false);
+                part = await _client!.GetPartByPkAsync(stampedPk).ConfigureAwait(false);
                 if (part != null && !string.IsNullOrEmpty(part.ThumbnailUrl))
                 {
                     try { thumb = await _client.DownloadImageAsync(part.ThumbnailUrl!).ConfigureAwait(false); }
@@ -473,13 +472,13 @@ namespace SwInventreeAddin
             };
         }
 
-        private async Task<PartSyncResult> FetchByIpnAsync(PartSyncOperationToken token, string ipn, string noteTitle)
+        private async Task<PartSyncResult> FetchByIpnAsync(PartSyncOperationToken token, string ipn)
         {
             IReadOnlyList<InventreePart>? parts = null;
             byte[]? thumb = null;
             Exception? error = null;
 
-            try { parts = await _client!.GetPartsByIpnAsync(ipn, noteTitle).ConfigureAwait(false); }
+            try { parts = await _client!.GetPartsByIpnAsync(ipn).ConfigureAwait(false); }
             catch (Exception ex) { error = ex; }
 
             // Only pre-fetch the thumbnail when there is exactly one

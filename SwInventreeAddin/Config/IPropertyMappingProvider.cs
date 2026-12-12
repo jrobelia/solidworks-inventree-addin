@@ -29,6 +29,15 @@ namespace SwInventreeAddin.Config
         MappingResult GetMappingResult();
 
         /// <summary>
+        /// Reads the resolved mapping as it is on disk, for consumers that run off
+        /// the host STA thread. Unlike <see cref="GetMappingResult"/> it never raises
+        /// <see cref="MappingChanged"/> and never writes first-run defaults. Returns
+        /// an empty config (every field null) when the file is missing or unreadable;
+        /// health is not evaluated.
+        /// </summary>
+        PropertyMappingConfig PeekConfig();
+
+        /// <summary>
         /// Returns a <see cref="MappingResult"/> for the supplied draft without
         /// persisting it, so the editor can validate a draft before saving.
         /// </summary>
