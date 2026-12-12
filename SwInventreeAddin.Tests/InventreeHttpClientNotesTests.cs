@@ -302,8 +302,12 @@ namespace SwInventreeAddin.Tests
             {
                 var note = new FakeNote
                 {
-                    Pk = _nextNotePk++, ModelType = "part", ModelId = modelId,
-                    Primary = primary, Title = "Note", Content = content,
+                    Pk = _nextNotePk++,
+                    ModelType = "part",
+                    ModelId = modelId,
+                    Primary = primary,
+                    Title = "Note",
+                    Content = content,
                 };
                 Notes.Add(note);
                 return note;
@@ -362,7 +366,11 @@ namespace SwInventreeAddin.Tests
             {
                 var detail = new Dictionary<string, object?>
                 {
-                    ["pk"] = PartPk, ["IPN"] = Ipn, ["name"] = "R", ["description"] = "", ["revision"] = "A",
+                    ["pk"] = PartPk,
+                    ["IPN"] = Ipn,
+                    ["name"] = "R",
+                    ["description"] = "",
+                    ["revision"] = "A",
                 };
                 if (IsLegacy) detail["notes"] = LegacyPartNotes;
                 return detail;
@@ -438,8 +446,13 @@ namespace SwInventreeAddin.Tests
 
             public object ToJson() => new Dictionary<string, object?>
             {
-                ["pk"] = Pk, ["template"] = Template, ["model_type"] = ModelType, ["model_id"] = ModelId,
-                ["primary"] = Primary, ["title"] = Title, ["content"] = Content,
+                ["pk"] = Pk,
+                ["template"] = Template,
+                ["model_type"] = ModelType,
+                ["model_id"] = ModelId,
+                ["primary"] = Primary,
+                ["title"] = Title,
+                ["content"] = Content,
             };
         }
     }
