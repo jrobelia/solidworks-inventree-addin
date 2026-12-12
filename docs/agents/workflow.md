@@ -64,6 +64,8 @@ QA is the slowest stage, so prove as much as possible before it, spending tokens
 4. **Live checks**: once per PR, on the final reviewed head, when the ticket touches that side. None exist yet; a SolidWorks harness is planned first, then a live InvenTree check.
 5. **Computer use** (clicking the real Task Pane): one-off evidence only.
 
+Window captures and WPF prototypes render only on Windows. A cloud thread runs them through a Remote Control session on the user's machine; the test command is safe while SolidWorks is open.
+
 The PR's evidence list names each check run and what it proves. The QA plan then walks only what the evidence leaves unproven, plus one end-to-end pass of the main workflow.
 
 ## QA
