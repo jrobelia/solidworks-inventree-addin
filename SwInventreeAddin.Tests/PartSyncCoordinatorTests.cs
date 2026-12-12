@@ -372,7 +372,37 @@ namespace SwInventreeAddin.Tests
             Assert.That(result.Outcome, Is.EqualTo(PartSyncOutcome.InvalidOperation));
         }
 
+        [Test]
+        public async Task FetchAsync_Ipn_PassesMappingNoteTitle()
+        {
+            var provider = new StubPropertyMappingProvider();
+            provider.Config.NoteTitle = "Notiz SW";
+            _coordinator.UpdateMapping(provider);
+            _client.PartToReturn = SamplePart;
+            SeedIpnDocument();
+            _coordinator.UpdateDocument();
+
+            await _coordinator.FetchAsync("R-10K-0402");
+
+            Assert.That(_client.LastGetPartsByIpnNoteTitle, Is.EqualTo(provider.Config.EffectiveNoteTitle));
+        }
+
         // ── Fetch — PK path and link mismatch ────────────────────────────────
+
+        [Test]
+        public async Task FetchAsync_StampedPk_PassesMappingNoteTitle()
+        {
+            var provider = new StubPropertyMappingProvider();
+            provider.Config.NoteTitle = "Notiz SW";
+            _coordinator.UpdateMapping(provider);
+            _client.PartByPkToReturn = SamplePart;
+            SeedPkDocument();
+            _coordinator.UpdateDocument();
+
+            await _coordinator.FetchAsync(string.Empty);
+
+            Assert.That(_client.LastGetPartByPkNoteTitle, Is.EqualTo(provider.Config.EffectiveNoteTitle));
+        }
 
         [Test]
         public async Task FetchAsync_StampedPk_UsesPkPath()

@@ -26,10 +26,11 @@ namespace SwInventreeAddin.InvenTree
         internal const int NoteApiMinVersion = 537;
 
         /// <summary>
-        /// Title given to a primary note the add-in creates — the same default
-        /// InvenTree's own migration used when it converted legacy part notes.
+        /// Metadata key that marks the one Note per part the add-in reads and
+        /// writes. Flat rather than nested: a metadata PATCH merges only top-level
+        /// keys, so a nested object would clobber sibling keys on write.
         /// </summary>
-        internal const string PrimaryNoteTitle = "Note";
+        internal const string AddinNoteMetadataKey = "sw_inventree_addin_notes";
 
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
@@ -58,7 +59,7 @@ namespace SwInventreeAddin.InvenTree
             return parts[0];
         }
 
-        public async Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn)
+        public async Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn, string? noteTitle = null)
         {
             // IPN comes from SolidWorks custom properties (user-controlled) — must be encoded
             // to prevent query-string injection (e.g. "ABC&limit=0").
@@ -87,7 +88,7 @@ namespace SwInventreeAddin.InvenTree
                 int pk = el.TryGetProperty("pk", out var pkProp) ? pkProp.GetInt32() : 0;
                 if (pk > 0)
                 {
-                    var detail = await FetchDetailAsync(pk, resolveNotes: true).ConfigureAwait(false);
+                    var detail = await FetchDetailAsync(pk, noteTitle).ConfigureAwait(false);
                     if (detail != null) { parts.Add(detail); continue; }
                 }
                 parts.Add(new InventreePart
@@ -105,11 +106,11 @@ namespace SwInventreeAddin.InvenTree
         /// <summary>
         /// Fetches a single part record from /api/part/{pk}/.
         /// Returns null when the server returns a non-success status.
-        /// With <paramref name="resolveNotes"/>, a part whose record carries no
-        /// <c>notes</c> field (API v537+) takes its notes from its primary Note;
-        /// BOM fan-out leaves it off so each sub-part costs one request.
+        /// With a <paramref name="noteTitle"/>, a part whose record carries no
+        /// <c>notes</c> field (API v537+) takes its notes from the add-in's Note;
+        /// BOM fan-out passes none so each sub-part costs one request.
         /// </summary>
-        private async Task<InventreePart?> FetchDetailAsync(int pk, bool resolveNotes = false)
+        private async Task<InventreePart?> FetchDetailAsync(int pk, string? noteTitle = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/part/{pk}/");
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
@@ -122,11 +123,11 @@ namespace SwInventreeAddin.InvenTree
             var detail = doc.RootElement;
 
             var notes = GetString(detail, "notes");
-            if (resolveNotes && !HasProperty(detail, "notes") &&
+            if (noteTitle != null && !HasProperty(detail, "notes") &&
                 await SupportsNoteApiAsync().ConfigureAwait(false))
             {
-                var primary = await GetPrimaryNoteAsync(pk).ConfigureAwait(false);
-                notes = primary == null ? string.Empty : InventreeNoteContent.ToPlainText(primary.Value.Content);
+                var note = await FindAddinNoteAsync(pk, noteTitle).ConfigureAwait(false);
+                notes = note == null ? string.Empty : InventreeNoteContent.ToPlainText(note.Content);
             }
 
             return new InventreePart
@@ -248,8 +249,8 @@ namespace SwInventreeAddin.InvenTree
             throw new InvalidOperationException("InvenTree did not return a pk for the new part.");
         }
 
-        public Task<InventreePart?> GetPartByPkAsync(int pk) =>
-            FetchDetailAsync(pk, resolveNotes: true);
+        public Task<InventreePart?> GetPartByPkAsync(int pk, string? noteTitle = null) =>
+            FetchDetailAsync(pk, noteTitle);
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
@@ -363,12 +364,15 @@ namespace SwInventreeAddin.InvenTree
 
         public Task UpdatePartRevisionAsync(int pk, string revision) => PatchPartAsync(pk, new { revision });
         public Task UpdatePartNameAsync(int pk, string name) => PatchPartAsync(pk, new { name });
+
         /// <summary>
-        /// Pushes notes to the part. From API v537 the part's primary Note is
-        /// patched, or created when the part has none; other notes on the part
-        /// are never touched. Older servers take the legacy <c>notes</c> field.
+        /// Pushes notes to the part. From API v537 the add-in's Note is patched —
+        /// found by its metadata tag, else the oldest note titled
+        /// <paramref name="noteTitle"/> — and tagged if it was not yet; a part
+        /// with neither gets a new tagged note. Other notes on the part are never
+        /// written. Older servers take the legacy <c>notes</c> field.
         /// </summary>
-        public async Task UpdatePartNotesAsync(int pk, string notes)
+        public async Task UpdatePartNotesAsync(int pk, string notes, string noteTitle)
         {
             if (!await SupportsNoteApiAsync().ConfigureAwait(false))
             {
@@ -377,26 +381,35 @@ namespace SwInventreeAddin.InvenTree
             }
 
             var content = InventreeNoteContent.ToHtml(notes);
-            var primary = await GetPrimaryNoteAsync(pk).ConfigureAwait(false);
+            var note = await FindAddinNoteAsync(pk, noteTitle).ConfigureAwait(false);
 
-            if (primary != null)
+            int notePk;
+            if (note != null)
             {
-                await SendNoteAsync(new HttpMethod("PATCH"), $"/api/note/{primary.Value.Pk}/", new { content })
+                await SendNoteAsync(new HttpMethod("PATCH"), $"/api/note/{note.Pk}/", new { content })
                     .ConfigureAwait(false);
-                return;
+                if (note.Tagged) return;
+                notePk = note.Pk;
+            }
+            else
+            {
+                if (content.Length == 0) return;
+                notePk = await SendNoteAsync(HttpMethod.Post, "/api/note/", new
+                {
+                    model_type = "part",
+                    model_id = pk,
+                    title = noteTitle.Trim(),
+                    content,
+                }).ConfigureAwait(false);
+                if (notePk <= 0)
+                    throw new InvalidOperationException("InvenTree did not return a pk for the new note.");
             }
 
-            if (content.Length == 0) return;
-
-            await SendNoteAsync(HttpMethod.Post, "/api/note/", new
-            {
-                model_type = "part",
-                model_id = pk,
-                primary = true,
-                title = PrimaryNoteTitle,
-                content,
-            }).ConfigureAwait(false);
+            await SendNoteAsync(new HttpMethod("PATCH"), $"/api/metadata/note/{notePk}/",
+                new { metadata = new Dictionary<string, object> { [AddinNoteMetadataKey] = true } })
+                .ConfigureAwait(false);
         }
+
         public Task UpdatePartDescriptionAsync(int pk, string description) => PatchPartAsync(pk, new { description });
 
         private async Task PatchPartAsync(int pk, object payload)
@@ -493,11 +506,15 @@ namespace SwInventreeAddin.InvenTree
         }
 
         /// <summary>
-        /// The part's primary Note, or null when it has none. The model_type
-        /// filter also admits global note templates, so templates and notes of
-        /// other parts are skipped here rather than trusted to the filter.
+        /// The add-in's Note on the part: the oldest note carrying the metadata
+        /// tag, else the oldest note titled <paramref name="noteTitle"/>
+        /// (trimmed, case-insensitive), else null. The tag outranks the title so
+        /// a tagged note survives renames, primary-flag changes, and duplicate
+        /// titles. The model_type filter also admits global note templates, so
+        /// templates and notes of other parts are skipped here rather than
+        /// trusted to the filter.
         /// </summary>
-        private async Task<(int Pk, string Content)?> GetPrimaryNoteAsync(int partPk)
+        private async Task<AddinNote?> FindAddinNoteAsync(int partPk, string noteTitle)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get,
                 $"/api/note/?model_type=part&model_id={partPk}&template=false");
@@ -505,21 +522,54 @@ namespace SwInventreeAddin.InvenTree
             ThrowOnFailure(response);
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var array = root.ValueKind == JsonValueKind.Object &&
-                        root.TryGetProperty("results", out var r) ? r : root;
-            if (array.ValueKind != JsonValueKind.Array) return null;
-
-            foreach (var el in array.EnumerateArray())
+            var notes = new List<AddinNote>();
+            using (var doc = JsonDocument.Parse(json))
             {
-                if (GetBool(el, "primary") && !GetBool(el, "template") && GetInt(el, "model_id") == partPk)
-                    return (GetInt(el, "pk"), GetString(el, "content"));
+                var root = doc.RootElement;
+                var array = root.ValueKind == JsonValueKind.Object &&
+                            root.TryGetProperty("results", out var r) ? r : root;
+                if (array.ValueKind != JsonValueKind.Array) return null;
+
+                foreach (var el in array.EnumerateArray())
+                {
+                    if (el.ValueKind != JsonValueKind.Object || GetBool(el, "template") ||
+                        GetInt(el, "model_id") != partPk)
+                        continue;
+                    notes.Add(new AddinNote(GetInt(el, "pk"), GetString(el, "title"), GetString(el, "content")));
+                }
             }
-            return null;
+            notes.Sort((a, b) => a.Pk.CompareTo(b.Pk));
+
+            // The list serializer carries no metadata, so each candidate's tag is
+            // read from the metadata endpoint — parts hold a handful of notes.
+            foreach (var note in notes)
+            {
+                if (await IsTaggedAsync(note.Pk).ConfigureAwait(false))
+                    return note.AsTagged();
+            }
+
+            var wanted = noteTitle.Trim();
+            return notes.FirstOrDefault(n =>
+                string.Equals(n.Title.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
         }
 
-        private async Task SendNoteAsync(HttpMethod method, string path, object payload)
+        private async Task<bool> IsTaggedAsync(int notePk)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/metadata/note/{notePk}/");
+            var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
+            ThrowOnFailure(response);
+
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            return root.ValueKind == JsonValueKind.Object &&
+                   root.TryGetProperty("metadata", out var metadata) &&
+                   metadata.ValueKind == JsonValueKind.Object &&
+                   GetBool(metadata, AddinNoteMetadataKey);
+        }
+
+        /// <summary>Sends a note write and returns the <c>pk</c> the response names, or 0.</summary>
+        private async Task<int> SendNoteAsync(HttpMethod method, string path, object payload)
         {
             using var request = new HttpRequestMessage(method, path)
             {
@@ -527,6 +577,28 @@ namespace SwInventreeAddin.InvenTree
             };
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
             ThrowOnFailure(response);
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(json)) return 0;
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == JsonValueKind.Object ? GetInt(doc.RootElement, "pk") : 0;
+        }
+
+        private sealed class AddinNote
+        {
+            public AddinNote(int pk, string title, string content, bool tagged = false)
+            {
+                Pk = pk;
+                Title = title;
+                Content = content;
+                Tagged = tagged;
+            }
+
+            public int Pk { get; }
+            public string Title { get; }
+            public string Content { get; }
+            public bool Tagged { get; }
+
+            public AddinNote AsTagged() => new AddinNote(Pk, Title, Content, tagged: true);
         }
 
         private static void ThrowOnFailure(HttpResponseMessage response)

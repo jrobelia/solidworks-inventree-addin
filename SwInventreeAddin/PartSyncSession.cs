@@ -112,7 +112,7 @@ namespace SwInventreeAddin
 
         /// <summary>Network send: pushes <paramref name="value"/> to the part on InvenTree.</summary>
         public Task PushValueAsync(PushField field, string value) =>
-            PartSyncFields.ForPush(field)?.Push(_client, Part.Pk, value) ?? Task.CompletedTask;
+            PartSyncFields.ForPush(field)?.Push(_client, _mapping, Part.Pk, value) ?? Task.CompletedTask;
 
         /// <summary>
         /// STA commit: applies a successfully pushed value to <see cref="Part"/>.
@@ -175,7 +175,7 @@ namespace SwInventreeAddin
     {
         public PushFieldInfo(
             Func<PropertyMappingConfig, string?> propertyName,
-            Func<IInventreeClient, int, string, Task> push,
+            Func<IInventreeClient, PropertyMappingConfig, int, string, Task> push,
             Action<InventreePart, string> commit,
             Func<InventreePart, string> value)
         {
@@ -188,8 +188,8 @@ namespace SwInventreeAddin
         /// <summary>The mapped Document Property name under a mapping.</summary>
         public Func<PropertyMappingConfig, string?> PropertyName { get; }
 
-        /// <summary>The client call that sends the value to InvenTree.</summary>
-        public Func<IInventreeClient, int, string, Task> Push { get; }
+        /// <summary>The client call that sends the value to InvenTree, under the session mapping.</summary>
+        public Func<IInventreeClient, PropertyMappingConfig, int, string, Task> Push { get; }
 
         /// <summary>Applies a successfully pushed value to the session part.</summary>
         public Action<InventreePart, string> Commit { get; }
@@ -234,22 +234,22 @@ namespace SwInventreeAddin
             {
                 [PushField.Name] = new PushFieldInfo(
                     m => m.NameProperty,
-                    (c, pk, v) => c.UpdatePartNameAsync(pk, v),
+                    (c, _, pk, v) => c.UpdatePartNameAsync(pk, v),
                     (p, v) => p.Name = v,
                     p => p.Name),
                 [PushField.Notes] = new PushFieldInfo(
                     m => m.NotesProperty,
-                    (c, pk, v) => c.UpdatePartNotesAsync(pk, v),
+                    (c, m, pk, v) => c.UpdatePartNotesAsync(pk, v, m.EffectiveNoteTitle),
                     (p, v) => p.Notes = v,
                     p => p.Notes),
                 [PushField.Description] = new PushFieldInfo(
                     m => m.DescriptionProperty,
-                    (c, pk, v) => c.UpdatePartDescriptionAsync(pk, v),
+                    (c, _, pk, v) => c.UpdatePartDescriptionAsync(pk, v),
                     (p, v) => p.Description = v,
                     p => p.Description),
                 [PushField.Revision] = new PushFieldInfo(
                     m => m.RevisionProperty,
-                    (c, pk, v) => c.UpdatePartRevisionAsync(pk, v),
+                    (c, _, pk, v) => c.UpdatePartRevisionAsync(pk, v),
                     (p, v) => p.Revision = v,
                     p => p.Revision),
             };

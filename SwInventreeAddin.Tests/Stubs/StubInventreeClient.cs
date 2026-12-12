@@ -47,11 +47,15 @@ namespace SwInventreeAddin.Tests.Stubs
             return Task.CompletedTask;
         }
 
-        public Task UpdatePartNotesAsync(int pk, string notes)
+        /// <summary>The note title the last <see cref="UpdatePartNotesAsync"/> carried.</summary>
+        public string? LastPushedNoteTitle { get; private set; }
+
+        public Task UpdatePartNotesAsync(int pk, string notes, string noteTitle)
         {
             if (ThrowOnUpdate != null) throw ThrowOnUpdate;
             LastPushedPk = pk;
             LastPushedNotes = notes;
+            LastPushedNoteTitle = noteTitle;
             return Task.CompletedTask;
         }
 
@@ -184,9 +188,13 @@ namespace SwInventreeAddin.Tests.Stubs
             _partByPkQueue = new Queue<InventreePart?>(parts);
         }
 
-        public Task<InventreePart?> GetPartByPkAsync(int pk)
+        /// <summary>The note title the last <see cref="GetPartByPkAsync"/> carried.</summary>
+        public string? LastGetPartByPkNoteTitle { get; private set; }
+
+        public Task<InventreePart?> GetPartByPkAsync(int pk, string? noteTitle = null)
         {
             LastGetPartByPkPk = pk;
+            LastGetPartByPkNoteTitle = noteTitle;
             if (ThrowOnGetPartByPk)
                 throw new HttpRequestException("Stub: GetPartByPk failed");
             if (_getPartByPkCalls.Capture(pk) is { } deferred)
@@ -258,9 +266,13 @@ namespace SwInventreeAddin.Tests.Stubs
         /// <summary>When set, GetPartsByIpnAsync throws — models a network failure on the IPN fetch path.</summary>
         public Exception? ThrowOnGetPartsByIpn { get; set; }
 
-        public Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn)
+        /// <summary>The note title the last <see cref="GetPartsByIpnAsync"/> carried.</summary>
+        public string? LastGetPartsByIpnNoteTitle { get; private set; }
+
+        public Task<IReadOnlyList<InventreePart>> GetPartsByIpnAsync(string ipn, string? noteTitle = null)
         {
             LastIpnRequested = ipn;
+            LastGetPartsByIpnNoteTitle = noteTitle;
             if (ThrowOnGetPartsByIpn != null) throw ThrowOnGetPartsByIpn;
             if (_getPartsByIpnCalls.Capture(ipn) is { } deferred)
                 return deferred;

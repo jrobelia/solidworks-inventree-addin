@@ -35,6 +35,26 @@ namespace SwInventreeAddin.Config
         /// <summary>SW custom property that stores the InvenTree primary key (written on create; apply-only).</summary>
         public string? PkProperty { get; set; }
 
+        /// <summary>Built-in default for <see cref="NoteTitle"/>.</summary>
+        public const string DefaultNoteTitle = "SW Note";
+
+        /// <summary>
+        /// Title of the InvenTree Note that carries the part's notes on servers
+        /// that keep notes as Note objects (API v537+). Finds the note until the
+        /// add-in has tagged it, and titles the notes the add-in creates.
+        /// Optional: older mapping files without it use <see cref="DefaultNoteTitle"/>.
+        /// </summary>
+        public string? NoteTitle { get; set; }
+
+        /// <summary>
+        /// The title the notes path uses: <see cref="NoteTitle"/> trimmed, or
+        /// <see cref="DefaultNoteTitle"/> when blank. InvenTree requires a note
+        /// title, so a blank setting cannot mean "no title".
+        /// </summary>
+        [JsonIgnore]
+        public string EffectiveNoteTitle =>
+            string.IsNullOrWhiteSpace(NoteTitle) ? DefaultNoteTitle : NoteTitle!.Trim();
+
         // BOM column header mappings (comma-separated aliases, case-insensitive)
         public string? BomColumnIpn { get; set; }
         public string? BomColumnQty { get; set; }
@@ -50,7 +70,7 @@ namespace SwInventreeAddin.Config
             = new Dictionary<string, JsonElement>();
 
         /// <summary>
-        /// Describes one of the 11 string fields and its built-in default so
+        /// Describes one of the 12 string fields and its built-in default so
         /// <see cref="WithDefaults"/>, <see cref="Normalized"/>, and
         /// <see cref="WithDefaults(PropertyMappingConfig?)"/> share the same map.
         /// </summary>
@@ -79,6 +99,7 @@ namespace SwInventreeAddin.Config
             new StringField(c => c.RevisionProperty,    (c, v) => c.RevisionProperty    = v, "Revision"),
             new StringField(c => c.DescriptionProperty, (c, v) => c.DescriptionProperty = v, "Description Long"),
             new StringField(c => c.PkProperty,          (c, v) => c.PkProperty          = v, "InvenTree PK"),
+            new StringField(c => c.NoteTitle,           (c, v) => c.NoteTitle           = v, DefaultNoteTitle),
             new StringField(c => c.BomColumnIpn,        (c, v) => c.BomColumnIpn        = v, "IPN, Part IPN, Internal Part Number, Part Number"),
             new StringField(c => c.BomColumnQty,        (c, v) => c.BomColumnQty        = v, "Qty, Quantity"),
             new StringField(c => c.BomColumnReference,  (c, v) => c.BomColumnReference  = v, "Reference"),

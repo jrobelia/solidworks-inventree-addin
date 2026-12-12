@@ -373,6 +373,30 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task PushNotes_PassesMappingNoteTitle()
+        {
+            _mapping.NoteTitle = "Notiz SW";
+            _propertyService.Seed(_mapping.NotesProperty!, "Updated Notes");
+            var session = CreateSession();
+
+            await PushAsync(session, PushField.Notes);
+
+            Assert.That(_client.LastPushedNoteTitle, Is.EqualTo(_mapping.EffectiveNoteTitle));
+        }
+
+        [Test]
+        public async Task PushNotes_BlankNoteTitle_PassesDefaultNoteTitle()
+        {
+            _mapping.NoteTitle = " ";
+            _propertyService.Seed(_mapping.NotesProperty!, "Updated Notes");
+            var session = CreateSession();
+
+            await PushAsync(session, PushField.Notes);
+
+            Assert.That(_client.LastPushedNoteTitle, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
+        }
+
+        [Test]
         public async Task PushNotes_UpdatesPartNotesOnSuccess()
         {
             _propertyService.Seed(_mapping.NotesProperty!, "New Notes");
