@@ -4,7 +4,7 @@ This doc owns the branch, commit, PR body, and merge conventions. Skills point h
 
 ## Base branch
 
-Work targets the active milestone branch (`milestone-3` at the time of writing), not `main`. Cut every branch from it and open every PR against it. When unsure, read the base of an open PR: `gh api repos/{owner}/{repo}/pulls/<number> --jq .base.ref`.
+Work targets the active milestone branch, not `main`. Cut every branch from it and open every PR against it. When unsure, read the base of an open PR: `gh api repos/{owner}/{repo}/pulls/<number> --jq .base.ref`.
 
 ## Branch names
 

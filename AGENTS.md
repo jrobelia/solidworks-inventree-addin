@@ -22,6 +22,10 @@ Every change that creates, changes, or removes a public seam, including a parame
 
 Every PR passes `/code-review` against its base branch before it leaves draft. Findings are adjudicated and fixed per `docs/agents/coding-standards.md` `## Review findings`.
 
+## Spec discipline
+
+Before a spec publishes to the issue tracker, run `/spec-playback` and wait for the user's confirmation.
+
 ## Changing conventions
 
 This file, `docs/agents/`, and every skill change only by a draft PR the user approves. Write and edit them with `/writing-for-agents`.

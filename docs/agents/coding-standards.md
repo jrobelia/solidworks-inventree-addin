@@ -86,6 +86,10 @@ Design **deep modules**: a lot of behaviour behind a small interface, placed at 
 - **Leverage** — more capability per unit of interface learned.
 - **Locality** — bugs, knowledge, and verification concentrated in one place.
 
+### Seam declaration
+
+Before code that creates, changes, or removes a public seam, state its **seam declaration**: the public interface, its production and test adapters, the deletion-test result, and why this cut. It goes in the PR's design note.
+
 ### Design tests
 
 - **The deletion test.** Deleting the module should force its complexity back onto callers; if it only passes through, it is shallow.
@@ -186,7 +190,7 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 A finding is an opinion until checked against the code. Work every finding from `/code-review` through these steps:
 
 1. **Verify it.** Read the code it anchors to. A finding that is factually wrong or contradicts the spec is dismissed, with the reason recorded.
-2. **Fix it in this PR**, design smells included. Agents own design trade-offs, so the fix is theirs to make. After each fix, re-run the agent verification command and re-review the changed areas.
+2. **Fix it in this PR**, design smells included. After each fix, re-run the agent verification command and re-review the changed areas.
 3. **Leave it open only for one of three reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
    - the fix breaks a stronger rule → **standing note** (below);
    - it is real but outside the PR's scope → **filed issue**, with its number;
@@ -206,4 +210,4 @@ These sharpen the smell baseline `/code-review` applies:
 
 ## Standing notes
 
-A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded once in the PR's review table with a revisit condition (`revisit if <trigger>`). Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
+A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded as a *why* comment at its anchor in the code, with a revisit condition (`revisit if <trigger>`), and listed in the PR's review table. Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
