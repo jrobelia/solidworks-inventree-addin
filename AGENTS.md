@@ -42,7 +42,7 @@ This file, `docs/agents/`, and every skill change only by a draft PR the user ap
 
 - Matt Pocock's skills (`/tdd`, `/code-review`, `/to-spec`, `/wayfinder`, …) come from the `mattpocock-skills` Claude plugin, a prerequisite for working here.
 - Repo skills for Claude live in `.claude/skills/`.
-- `.devin/skills/` is Devin-only and retired: history, not instructions.
+- `.devin/skills/` (Devin-only) and `.agents/skills/` (copies from the old setup, tracked in `skills-lock.json`) are retired: history, not instructions.
 
 ## Where to look next
 
