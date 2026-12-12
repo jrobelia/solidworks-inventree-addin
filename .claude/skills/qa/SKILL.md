@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Human-in-the-loop verification for the SolidWorks InvenTree Add-In. QA sits after `/build` and is the last stop before merge; see `docs/agents/workflow.md`.
 
-QA orients from the current branch, builds a minimal GUI-focused test plan, runs the preflight, walks the user through each step, records every failure in a per-run findings ledger, resolves each finding's disposition with the user (fix-now, file, wontfix, or park), labels verified issues, and hands off to the `git` skill for merge when QA passes.
+QA orients from the current branch, builds a minimal GUI-focused test plan, runs the preflight, walks the user through each step, records every failure in a per-run findings ledger, resolves each finding's disposition with the user (fix-now, file, wontfix, or park), labels verified issues, and merges per `docs/agents/pr-conventions.md` `## Merging` when QA passes and the user says yes.
 
 ## References
 
@@ -209,6 +209,8 @@ After the walk, every `pending` finding in the ledger gets a disposition. Print 
 - **park** — accept and forget, for observations not worth any record. Parking leaves no tracker artifact; the ledger in `.scratch` is the only record and dies with it.
 
 Wontfixed and parked findings never block merge — when the user disposes of a finding proposed as blocking either way, confirm the block is being dropped.
+
+A finding that states a visual or wording preference also gets one comment on issue #413 "Design language review": the preference in one line, plus a link to the finding (`docs/agents/workflow.md` `## Design language review`).
 
 Update each ledger entry's disposition as decisions land. When a finding's root cause is the pipeline itself — a test that should exist, a review that should have caught it — name it as a process-improvement candidate in the pass output; one line, nothing more.
 

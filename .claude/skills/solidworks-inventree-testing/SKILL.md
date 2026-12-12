@@ -9,7 +9,7 @@ SolidWorks is not always available in CI or test environments, but most of the a
 
 ## Prerequisites
 
-- `dotnet` SDK (the repo blueprint installs `dotnet-8.0-sdk` and `netfx-4.8-devpack`).
+- Windows with the `dotnet` SDK and the .NET Framework 4.8 developer pack. From a cloud session, run the harness through Remote Control on the user's machine.
 - The repo has already restored the BlueByte SOLIDWORKS interop stand-ins via `Directory.Build.props.user`.
 - The `SwInventreeAddin` project builds cleanly.
 
@@ -23,7 +23,7 @@ A surface already in the window-capture catalog renders with one test command (`
 2. Add a `ProjectReference` to `SwInventreeAddin/SwInventreeAddin.csproj` (not the compiled DLL) so transitive dependencies flow.
 3. Implement minimal stubs of `IInventreeClient` and `IDocumentPropertyService` (and `IPropertyMappingProvider` / `IViewportCaptureService` if needed). Return empty lists/safe defaults so the viewmodel can initialize.
 4. In `Program.Main`, mark the thread `[STAThread]`, create the WPF `Application` or use `Window.ShowDialog()`, construct the viewmodel with the desired constructor arguments, call the window's `Initialise` method (for `CreatePartWindow`), and show it.
-5. Use the desktop automation tooling to click, type, hover, and capture screenshots.
+5. Click, type, hover, and capture screenshots with computer use, or show the window to the user and ask them to look.
 - A harness that must touch `internal` constructors or members names its assembly `SwInventreeAddin.Tests` — the only `InternalsVisibleTo` target, declared in `SwInventreeAddin/AssemblyInfo.cs` — or the member must be made `public` instead. Set `<AssemblyName>SwInventreeAddin.Tests</AssemblyName>` in the harness `.csproj`.
 
 ### Minimal stub example

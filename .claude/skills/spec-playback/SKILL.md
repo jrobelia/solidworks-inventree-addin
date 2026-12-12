@@ -1,6 +1,6 @@
 ---
 name: spec-playback
-description: "Play back a ticket, bug, or spec to the engineer in plain terms (what changes, what it touches, decisions made, how it will be built) and hold for confirmation. Use at the start of every ticket, before a spec publishes, or when asked what the work will actually do."
+description: "Play back a ticket, bug, or spec to the engineer in plain terms and hold for confirmation. Use at ticket start, before a spec publishes, or when asked what the work will actually do."
 ---
 
 # Spec playback
@@ -9,7 +9,7 @@ A start-of-ticket briefing: restate the work in the engineer's terms and wait fo
 
 ## When it runs
 
-- **Ticket start**: every ticket and bug, as the first step of `/build`. A multi-ticket batch gets one playback covering every ticket.
+- **Ticket start**: every ticket and bug, inside `/build`. A multi-ticket batch gets one playback covering every ticket.
 - **Spec publish**: end of `/to-spec`, before the spec reaches the tracker. Post the confirmed playback as a comment on the published issue; comments are part of the spec (`docs/agents/issue-tracker.md`).
 - **Standalone**: `/spec-playback` on any spec, issue, or ticket set.
 
@@ -20,7 +20,7 @@ Read `GLOSSARY.md` first and write in `/domain-voice`. Group by the workflow the
 1. **What changes for the engineer.** For each workflow: the trigger and the result ("You click Create Part with the IPN field blank; the server assigns the IPN and the add-in stamps it on the document"), the defaults and empty states, and the errors and blocks (unreachable server, Mapping Health not Healthy, a cancelled dialog): what the engineer sees, and what does not happen.
 2. **What it touches.** The workflows, stored data (InvenTree fields, SolidWorks Document Properties, the Property Mapping file), and settings within reach of the change, including ones that should stay unchanged. This shows the engineer the reach of the work.
 3. **Decisions I made.** Every place the work chose between defensible options, listed flat so the engineer can veto in one scan. Each one names the option taken and the one passed over.
-4. **How I'll build it.** A few sentences on the shape of the solution and why: which part of the add-in does the work, what new piece appears, how it is tested. Use software terms, each explained in a plain clause the first time it appears. Mechanical analogies are out: the engineer knows mechanics and is here to learn software. This part is for understanding, not approval.
+4. **How I'll build it.** A few sentences on the shape of the solution and why: which part of the add-in does the work, what new piece appears, how it is tested. Use software terms, each explained the way `docs/agents/user-preferences.md` asks. This part is for understanding, not approval.
 
 For a bug, part 1 becomes: what is broken, and what will be true after.
 
