@@ -626,7 +626,7 @@ namespace SwInventreeAddin.Tests
             WriteJson(_localPath, new PropertyMappingConfig { NoteTitle = "Notiz SW" });
             var provider = new PropertyMappingProvider(_localPath, null);
 
-            Assert.That(provider.PeekConfig().NoteTitle, Is.EqualTo("Notiz SW"));
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo("Notiz SW"));
         }
 
         [Test]
@@ -636,16 +636,24 @@ namespace SwInventreeAddin.Tests
             WriteJson(_sourcePath, new PropertyMappingConfig { NoteTitle = "Shared" });
             var provider = new PropertyMappingProvider(_localPath, _sourcePath);
 
-            Assert.That(provider.PeekConfig().NoteTitle, Is.EqualTo("Shared"));
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo("Shared"));
         }
 
         [Test]
-        public void PeekConfig_SourceFileConfiguredButMissing_ReturnsEmptyConfig()
+        public void PeekConfig_SourceFileConfiguredButMissing_ReturnsNull()
         {
             WriteJson(_localPath, new PropertyMappingConfig { NoteTitle = "Local" });
             var provider = new PropertyMappingProvider(_localPath, _sourcePath);
 
-            Assert.That(provider.PeekConfig().NoteTitle, Is.Null);
+            Assert.That(provider.PeekConfig(), Is.Null);
+        }
+
+        [Test]
+        public void PeekConfig_NoFile_ReturnsFirstRunDefaults()
+        {
+            var provider = new PropertyMappingProvider(_localPath, null);
+
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
         }
 
         [Test]
@@ -659,12 +667,12 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
-        public void PeekConfig_CorruptFile_ReturnsEmptyConfig()
+        public void PeekConfig_CorruptFile_ReturnsNull()
         {
             File.WriteAllText(_localPath, "{ not json");
             var provider = new PropertyMappingProvider(_localPath, null);
 
-            Assert.That(provider.PeekConfig().NoteTitle, Is.Null);
+            Assert.That(provider.PeekConfig(), Is.Null);
         }
 
         [Test]

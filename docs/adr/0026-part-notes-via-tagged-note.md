@@ -36,15 +36,23 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   read throws and is not cached; guessing "legacy" would recreate the silent
   no-op on a new server. A part record that still carries `notes` is a legacy
   server and costs no extra request.
-- **Seam: `IInventreeClient` is unchanged.** All notes behaviour lives inside
-  `InventreeHttpClient`; callers still just fetch a part and push notes. The
-  title is configuration of that adapter, not a call parameter: its constructor
-  accepts a `Func<string>` that `SwAddin` wires to the current Property
-  Mapping (via `PeekConfig`), read once per notes operation so a changed mapping applies without
-  rebuilding the client. A blank title falls back to the default inside the
-  client. An earlier draft threaded an optional `noteTitle` through the fetch
-  methods and the Part Sync push table; it was withdrawn because "no title"
-  silently meant "no notes" and every caller had to know about notes.
+- **Seam: `IInventreeClient` is unchanged.** All notes behaviour lives in
+  `SwNoteStore`, an internal module behind `InventreeHttpClient`: it gates on
+  the API version, finds the SW Note, reads it, and writes and tags it. The
+  client only decides when to call it (a part record without `notes` on a
+  supported server) and keeps the legacy field PATCH. Callers still just fetch
+  a part and push notes. The title is configuration of that adapter, not a call
+  parameter: the client's constructor accepts a `Func<string?>` that `SwAddin`
+  wires to the current Property Mapping (via `PeekConfig`), read once per notes
+  operation so a changed mapping applies without rebuilding the client. Blank
+  means the default title. `null` means the mapping could not be read, and the
+  notes operation throws rather than guess a title — a guessed default could
+  create a duplicate note beside the user's own. An earlier draft threaded an
+  optional `noteTitle` through the fetch methods and the Part Sync push table;
+  it was withdrawn because "no title" silently meant "no notes" and every
+  caller had to know about notes.
+- **The SW Note is never retitled.** Push writes only content (and the tag), so
+  users may rename the note freely in InvenTree.
 - **Content format.** Note content is HTML. Push encodes the plain text from
   the SolidWorks property (`<p>` with `<br>` line breaks); Fetch strips markup
   back to plain text. Rich formatting made in the web editor does not survive a
@@ -78,10 +86,17 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   note-list request plus one metadata request per note on the part — including
   BOM Compare's lookups of SolidWorks-only lines. `GetBomAsync`'s sub-part
   fan-out skips notes, so a BOM's own lines cost nothing extra.
+- Fetch also costs those requests wherever a part is looked up, including
+  BOM Compare and Create Part. Note view permission is the part's own view
+  permission in InvenTree, so this adds no new permission failure; a server
+  error on the note list now fails that lookup instead of silently returning
+  empty notes.
 - The title source runs off the STA thread, so it reads the mapping through
-  `IPropertyMappingProvider.PeekConfig` — a disk read that never raises
-  `MappingChanged` (whose Settings subscriber does not marshal) and never writes
-  first-run defaults. `GetMappingResult` stays the STA-side read that tracks
-  Mapping Health.
+  `IPropertyMappingProvider.PeekConfig` — a disk read per notes operation that
+  never raises `MappingChanged` (whose Settings subscriber does not marshal)
+  and never writes first-run defaults. With no mapping file yet it returns the
+  defaults; with a missing shared file or an unreadable file it returns `null`.
+  `GetMappingResult` stays the STA-side read that tracks Mapping Health. The
+  mapping file is small, so the read is cheap next to the HTTP round trips.
 - Pushing notes replaces any web-editor formatting in that note with plain
   paragraphs — the overwrite the Push confirmation already warns of.

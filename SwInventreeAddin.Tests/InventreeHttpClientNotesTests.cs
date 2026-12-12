@@ -30,12 +30,12 @@ namespace SwInventreeAddin.Tests
         private const string Title = PropertyMappingConfig.DefaultNoteTitle;
 
         private FakeNoteServer _server = null!;
-        private string _noteTitle = null!;
+        private string? _noteTitle;
 
         [SetUp]
         public void SetUp()
         {
-            _server = new FakeNoteServer(InventreeHttpClient.NoteApiMinVersion);
+            _server = new FakeNoteServer(SwNoteStore.MinApiVersion);
             _noteTitle = Title;
         }
 
@@ -45,7 +45,7 @@ namespace SwInventreeAddin.Tests
 
         private void UseLegacyServer(string partNotes)
         {
-            _server = new FakeNoteServer(InventreeHttpClient.NoteApiMinVersion - 1) { LegacyPartNotes = partNotes };
+            _server = new FakeNoteServer(SwNoteStore.MinApiVersion - 1) { LegacyPartNotes = partNotes };
         }
 
         // ── Fetch ─────────────────────────────────────────────────────────────
@@ -348,14 +348,14 @@ namespace SwInventreeAddin.Tests
         [Test]
         public void UpdatePartNotesAsync_NoteApiServer_ContentTooLong_Throws()
         {
-            var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
+            var notes = new string('x', SwNoteStore.MaxContentLength);
             Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, notes));
         }
 
         [Test]
         public async Task UpdatePartNotesAsync_NoteApiServer_ContentTooLong_SendsNoNoteWrite()
         {
-            var notes = new string('x', InventreeHttpClient.MaxNoteContentLength);
+            var notes = new string('x', SwNoteStore.MaxContentLength);
             try { await CreateClient().UpdatePartNotesAsync(PartPk, notes); }
             catch (InvalidOperationException) { }
 
@@ -442,6 +442,41 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void UpdatePartNotesAsync_NoteApiServer_TitleUnreadable_Throws()
+        {
+            _noteTitle = null;
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().UpdatePartNotesAsync(PartPk, "new"));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_NoteApiServer_TitleUnreadable_CreatesNoNote()
+        {
+            _noteTitle = null;
+            try { await CreateClient().UpdatePartNotesAsync(PartPk, "new"); }
+            catch (InvalidOperationException) { }
+
+            Assert.That(_server.Notes, Is.Empty);
+        }
+
+        [Test]
+        public void GetPartByPkAsync_NoteApiServer_TitleUnreadable_Throws()
+        {
+            _noteTitle = null;
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().GetPartByPkAsync(PartPk));
+        }
+
+        [Test]
+        public async Task UpdatePartNotesAsync_LegacyServer_TitleUnreadable_StillPatchesPartNotesField()
+        {
+            UseLegacyServer("old");
+            _noteTitle = null;
+
+            await CreateClient().UpdatePartNotesAsync(PartPk, "new");
+
+            Assert.That(_server.LegacyPartNotes, Is.EqualTo("new"));
+        }
+
+        [Test]
         public async Task UpdatePartNotesAsync_NoteApiServer_NoTitleSource_CreatesDefaultTitle()
         {
             var client = new InventreeHttpClient(new HttpClient(_server) { BaseAddress = new Uri(BaseUrl) }, ApiKey);
@@ -517,7 +552,7 @@ namespace SwInventreeAddin.Tests
                 r.Path.StartsWith("/api/note/", StringComparison.Ordinal) ||
                 r.Path.StartsWith("/api/metadata/", StringComparison.Ordinal));
 
-            private bool IsLegacy => _apiVersion < InventreeHttpClient.NoteApiMinVersion;
+            private bool IsLegacy => _apiVersion < SwNoteStore.MinApiVersion;
 
             public FakeNote AddNote(int modelId, string title, string content, bool primary = false)
             {
@@ -695,12 +730,12 @@ namespace SwInventreeAddin.Tests
             public Dictionary<string, object> Metadata { get; } = new Dictionary<string, object>();
 
             public bool IsTagged =>
-                Metadata.TryGetValue(InventreeHttpClient.AddinNoteMetadataKey, out var v) &&
+                Metadata.TryGetValue(SwNoteStore.MetadataKey, out var v) &&
                 (v is true || (v is JsonElement e && e.ValueKind == JsonValueKind.True));
 
             public FakeNote Tag()
             {
-                Metadata[InventreeHttpClient.AddinNoteMetadataKey] = true;
+                Metadata[SwNoteStore.MetadataKey] = true;
                 return this;
             }
 

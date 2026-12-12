@@ -135,17 +135,21 @@ namespace SwInventreeAddin.Config
         }
 
         /// <inheritdoc/>
-        public PropertyMappingConfig PeekConfig()
+        public PropertyMappingConfig? PeekConfig()
         {
-            var path = !string.IsNullOrEmpty(_sourcePath) ? _sourcePath! : _localPath;
-            try
-            {
-                return File.Exists(path) ? Fetch(path) : new PropertyMappingConfig();
-            }
-            catch (InvalidOperationException)
-            {
-                return new PropertyMappingConfig();
-            }
+            // Mirrors ReadMappingResult's resolution, not ResolvePath's: a configured
+            // but missing shared file is unreadable (Invalid there), never a silent
+            // fall-back to the local file.
+            if (!string.IsNullOrEmpty(_sourcePath))
+                return File.Exists(_sourcePath) ? TryFetch(_sourcePath!) : null;
+
+            return File.Exists(_localPath) ? TryFetch(_localPath) : PropertyMappingConfig.WithDefaults();
+        }
+
+        private static PropertyMappingConfig? TryFetch(string path)
+        {
+            try { return Fetch(path); }
+            catch (InvalidOperationException) { return null; }
         }
 
         /// <inheritdoc/>

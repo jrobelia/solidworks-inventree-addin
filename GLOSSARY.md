@@ -74,7 +74,8 @@ The one InvenTree Note per part that carries the **Notes** the add-in Fetches an
 _Avoid_: primary note (the primary flag plays no part)
 
 **Note Title**:
-The **Property Mapping** setting that names the **SW Note** (default "SW Note"; any language). It finds an untagged note and titles the notes the add-in creates; a tagged note keeps working after it is renamed.
+The **Property Mapping** setting that names the **SW Note** (default "SW Note"; any language). It finds an untagged note and titles the notes the add-in creates; a tagged note keeps working after it is renamed, and Push never retitles it.
+_Avoid_: note name, notes property (it is not a SolidWorks Document Property)
 
 **BOM Column Alias**:
 A comma-separated list of SolidWorks BOM column header names that the add-in treats as the same InvenTree BOM line item field (e.g. IPN, Qty, Reference, Note).

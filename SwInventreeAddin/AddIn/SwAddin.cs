@@ -109,7 +109,8 @@ namespace SwInventreeAddin.AddIn
         private System.Net.Http.HttpClient? _httpClient;
         private int _addinCookie;
         private EncryptedConfigProvider? _configProvider;
-        private IPropertyMappingProvider? _mappingProvider;
+        // Volatile: replaced on the STA thread, read by the SW Note title source off it.
+        private volatile IPropertyMappingProvider? _mappingProvider;
         private FileAddinLogger? _logger;
 
         public bool ConnectToSW(object thisSW, int cookie)
@@ -563,11 +564,20 @@ namespace SwInventreeAddin.AddIn
             {
                 BaseAddress = new System.Uri(config.Url),
             };
-            // The note title is read from the Property Mapping per notes operation,
-            // through the field, so a mapping swapped in by Settings applies at once.
-            // PeekConfig, not GetMappingResult: the client reads it off the STA thread.
-            return new InventreeHttpClient(_httpClient, config.ApiKey, _logger,
-                () => _mappingProvider?.PeekConfig().NoteTitle ?? string.Empty);
+            return new InventreeHttpClient(_httpClient, config.ApiKey, _logger, ReadNoteTitle);
+        }
+
+        // The SW Note title source (SwNoteStore): read through the field per notes
+        // operation, so a mapping swapped in by Settings applies at once. PeekConfig,
+        // not GetMappingResult, because it runs off the STA thread. Null — an
+        // unreadable mapping — makes the notes operation fail instead of guessing.
+        private string? ReadNoteTitle()
+        {
+            var provider = _mappingProvider;
+            if (provider == null)
+                return string.Empty;
+            var mapping = provider.PeekConfig();
+            return mapping == null ? null : mapping.NoteTitle ?? string.Empty;
         }
 
         // One bounded probe per session (#241) — the same ~4s machinery the
