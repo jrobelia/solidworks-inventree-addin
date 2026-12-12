@@ -10,7 +10,7 @@ The user is the engineer and domain expert who is using this add-in. They are no
 
 ### Who owns the code?
 
-You do. Agents own this codebase's design and long-term maintainability; it outlives any one session, so leave it better than you found it. Make code-design decisions yourself. Bring the user SolidWorks, InvenTree, and behaviour questions, never a choice between code designs.
+Agents own this codebase's design and long-term maintainability; the codebase outlives any one session. Agents make code-design decisions themselves and bring the user only SolidWorks, InvenTree, and behaviour questions, framed per [user-preferences.md](docs/agents/user-preferences.md).
 
 ### Reporting
 
@@ -34,11 +34,11 @@ Custom skills live in `.devin/skills/`. `.agents/skills/` holds downloaded skill
 
 ## Design discipline
 
-Required, not advisory. Before any change that creates, changes, or removes a public seam (including adding a parameter or member to an existing interface), read `docs/agents/coding-standards.md` `## Module Design`, consult `/codebase-design`, and proceed only when you can state the seam declaration it requires.
+Every change that creates, changes, or removes a public seam, including a parameter or member added to an existing interface, starts here: read `docs/agents/coding-standards.md` `## Module Design`, consult `/codebase-design`, and proceed only when you can state the seam declaration it requires.
 
 ## Review discipline
 
-Before any PR leaves draft, run `/code-review` against its base branch (usually `milestone-3`) and act on its findings per `docs/agents/coding-standards.md` `## What Reviewers Look For`.
+Every PR passes `/review` (`.devin/skills/review/`) against its base branch before it leaves draft. Where `/review` cannot run, use the two-axis review at `.agents/skills/code-review/` and adjudicate its findings by `/review` step 5.
 
 ## Spec discipline
 

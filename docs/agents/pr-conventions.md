@@ -34,7 +34,7 @@ A PR body contains:
 - Build and test commands that were run.
 - Changed GUI flows and edge cases.
 - `### Review notes` — paste `/review`'s `REVIEW_NOTES` here, including any deferred or escalated findings.
-- `### Deferred and follow-up issues` — list YELLOW findings intentionally deferred with the user's explicit reason, and RED findings converted into follow-up issues with their issue numbers.
+- `### Deferred and follow-up issues` — list YELLOW findings deferred with their written reason and reopen trigger or issue number, and RED findings converted into follow-up issues with their issue numbers.
 - If the diff edits a `.puml`/`.pen` source or renames a shipped string, list the rendered artifacts it makes stale (generated PNGs, signed-off mockups) — the drift is visible at merge time instead of surfacing at the next visual check.
 - The `/qa` handoff line at the end:
 
