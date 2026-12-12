@@ -6,7 +6,9 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SwInventreeAddin.Bom;
+using SwInventreeAddin.Config;
 using SwInventreeAddin.Logging;
+using static SwInventreeAddin.InvenTree.InventreeJson;
 
 namespace SwInventreeAddin.InvenTree
 {
@@ -21,11 +23,18 @@ namespace SwInventreeAddin.InvenTree
 
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
+        private readonly SwNoteStore _notes;
 
-        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
+        /// <param name="noteTitle">
+        /// The SW Note title source — see <see cref="SwNoteStore"/>. Defaults to
+        /// <see cref="PropertyMappingConfig.DefaultNoteTitle"/>.
+        /// </param>
+        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null,
+            Func<string?>? noteTitle = null)
         {
             _httpClient = httpClient;
             _logger = logger ?? new NullAddinLogger();
+            _notes = new SwNoteStore(httpClient, noteTitle);
             // Set the auth header once — the API key never changes during the session.
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Token", apiKey);
@@ -73,7 +82,7 @@ namespace SwInventreeAddin.InvenTree
                 int pk = el.TryGetProperty("pk", out var pkProp) ? pkProp.GetInt32() : 0;
                 if (pk > 0)
                 {
-                    var detail = await FetchDetailAsync(pk).ConfigureAwait(false);
+                    var detail = await FetchPartWithNotesAsync(pk).ConfigureAwait(false);
                     if (detail != null) { parts.Add(detail); continue; }
                 }
                 parts.Add(new InventreePart
@@ -89,22 +98,40 @@ namespace SwInventreeAddin.InvenTree
         }
 
         /// <summary>
-        /// Fetches a single part record from /api/part/{pk}/.
+        /// A part with its notes. A record without the <c>notes</c> field (API
+        /// v537+) takes them from the part's SW Note; a record that still has the
+        /// field is a legacy server and costs no further request.
+        /// </summary>
+        private async Task<InventreePart?> FetchPartWithNotesAsync(int pk)
+        {
+            var (part, hasNotesField) = await ReadDetailAsync(pk).ConfigureAwait(false);
+            if (part != null && !hasNotesField && await _notes.IsSupportedAsync().ConfigureAwait(false))
+                part.Notes = await _notes.ReadAsync(pk).ConfigureAwait(false);
+            return part;
+        }
+
+        /// <summary>
+        /// Fetches a single part record from /api/part/{pk}/ without notes
+        /// resolution — GetBomAsync's sub-part fan-out reads only IPN and
+        /// revision, so each sub-part costs one request.
         /// Returns null when the server returns a non-success status.
         /// </summary>
-        private async Task<InventreePart?> FetchDetailAsync(int pk)
+        private async Task<InventreePart?> FetchDetailAsync(int pk) =>
+            (await ReadDetailAsync(pk).ConfigureAwait(false)).Part;
+
+        private async Task<(InventreePart? Part, bool HasNotesField)> ReadDetailAsync(int pk)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/part/{pk}/");
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
-                return null;
+                return (null, false);
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
             var detail = doc.RootElement;
 
-            return new InventreePart
+            var part = new InventreePart
             {
                 Pk = pk,
                 Name = GetString(detail, "name"),
@@ -123,6 +150,7 @@ namespace SwInventreeAddin.InvenTree
                 Trackable = GetBool(detail, "trackable"),
                 Testable = GetBool(detail, "testable"),
             };
+            return (part, HasProperty(detail, "notes"));
         }
 
         public async Task<IReadOnlyList<InventreeCategory>> GetCategoriesAsync(int? parentId)
@@ -224,7 +252,7 @@ namespace SwInventreeAddin.InvenTree
         }
 
         public Task<InventreePart?> GetPartByPkAsync(int pk) =>
-            FetchDetailAsync(pk);
+            FetchPartWithNotesAsync(pk);
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
@@ -338,7 +366,19 @@ namespace SwInventreeAddin.InvenTree
 
         public Task UpdatePartRevisionAsync(int pk, string revision) => PatchPartAsync(pk, new { revision });
         public Task UpdatePartNameAsync(int pk, string name) => PatchPartAsync(pk, new { name });
-        public Task UpdatePartNotesAsync(int pk, string notes) => PatchPartAsync(pk, new { notes });
+
+        /// <summary>
+        /// Pushes notes to the part: to its SW Note from API v537 (see
+        /// <see cref="SwNoteStore.WriteAsync"/>), else to the legacy <c>notes</c> field.
+        /// </summary>
+        public async Task UpdatePartNotesAsync(int pk, string notes)
+        {
+            if (await _notes.IsSupportedAsync().ConfigureAwait(false))
+                await _notes.WriteAsync(pk, notes).ConfigureAwait(false);
+            else
+                await PatchPartAsync(pk, new { notes }).ConfigureAwait(false);
+        }
+
         public Task UpdatePartDescriptionAsync(int pk, string description) => PatchPartAsync(pk, new { description });
 
         private async Task PatchPartAsync(int pk, object payload)
@@ -352,14 +392,7 @@ namespace SwInventreeAddin.InvenTree
             };
 
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
-
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                throw new HttpRequestException(
-                    "InvenTree rejected the API key (401 Unauthorized).");
-
-            if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException(
-                    $"InvenTree returned {(int)response.StatusCode} {response.StatusCode}");
+            ThrowOnFailure(response);
         }
 
         /// <summary>
@@ -388,33 +421,6 @@ namespace SwInventreeAddin.InvenTree
 
         private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>
             _logger.LogError($"Image download from '{url}' failed: {reason}.", exception);
-
-        private static string GetString(JsonElement element, string propertyName) =>
-            element.TryGetProperty(propertyName, out var prop)
-                ? prop.GetString() ?? string.Empty
-                : string.Empty;
-
-        private static int GetInt(JsonElement element, string propertyName) =>
-            element.TryGetProperty(propertyName, out var v) && v.ValueKind == JsonValueKind.Number
-                ? v.GetInt32() : 0;
-
-        private static decimal GetDecimal(JsonElement element, string propertyName)
-        {
-            if (!element.TryGetProperty(propertyName, out var prop)) return 0m;
-            if (prop.ValueKind == JsonValueKind.Number && prop.TryGetDecimal(out var d)) return d;
-            if (prop.ValueKind == JsonValueKind.String &&
-                decimal.TryParse(prop.GetString(), System.Globalization.NumberStyles.Any,
-                                 System.Globalization.CultureInfo.InvariantCulture, out var ds)) return ds;
-            return 0m;
-        }
-
-        private static bool GetBool(JsonElement element, string propertyName)
-        {
-            if (!element.TryGetProperty(propertyName, out var prop)) return false;
-            if (prop.ValueKind == JsonValueKind.True) return true;
-            if (prop.ValueKind == JsonValueKind.False) return false;
-            return false;
-        }
 
         public async Task<byte[]?> DownloadImageAsync(string url)
         {

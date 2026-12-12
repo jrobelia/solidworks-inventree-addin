@@ -142,10 +142,22 @@ namespace SwInventreeAddin.Tests
         {
             var window = new PropertyMappingEditorWindow(new StubPropertyMappingProvider());
 
-            foreach (var title in new[] { "Property Field Mappings", "BOM Column Aliases" })
+            foreach (var title in new[] { "Property Field Mappings", "InvenTree Note", "BOM Column Aliases" })
             {
                 LogicalTreeTestHelper.AssertBandedHeader(window, title);
             }
+        }
+
+        [Test]
+        public void Constructor_NoteTitle_ShowsDefaultPlaceholder()
+        {
+            var window = new PropertyMappingEditorWindow(new StubPropertyMappingProvider
+            {
+                Config = new PropertyMappingConfig { SchemaVersion = PropertyMappingConfig.CurrentSchemaVersion }
+            });
+            var vm = (MappingEditorViewModel)window.DataContext;
+
+            AssertTextBox(window, vm.NoteTitlePlaceholder, "");
         }
 
         [Test]

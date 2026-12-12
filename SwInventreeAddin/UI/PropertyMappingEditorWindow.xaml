@@ -209,6 +209,45 @@
                          />
             </Grid>
 
+            <!-- ── InvenTree Note section ─────────────────────────────────────── -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0"
+                        Background="{StaticResource BrushAccentBlue}" />
+                <Border Grid.Column="1"
+                        Background="{StaticResource BrushSectionHeader}"
+                        Padding="6,4">
+                    <TextBlock Text="InvenTree Note"
+                               Style="{StaticResource SectionTitleStyle}"
+                               FontSize="{StaticResource FontSizeHeading}" />
+                </Border>
+            </Grid>
+
+            <TextBlock Text="Title of the InvenTree note that holds the SolidWorks Notes. After the first Push the add-in keeps using that note, even if it is renamed."
+                       Style="{StaticResource SectionIntroStyle}"
+                       Margin="0,4,0,8" />
+
+            <!-- Note title row -->
+            <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Note title"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushForeground}" />
+                <TextBox Grid.Column="1"
+                         Style="{StaticResource MappingFieldStyle}"
+                         Height="26"
+                         Text="{Binding NoteTitle, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="{Binding NoteTitlePlaceholder}"
+                         />
+            </Grid>
+
             <!-- ── BOM Column Aliases section ────────────────────────────────── -->
             <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
