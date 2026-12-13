@@ -37,7 +37,7 @@ A PR body contains, in this order:
 - For a bug fix: the root cause in one line and the regression test added.
 - Acceptance criteria copied from the ticket(s).
 - **Evidence list**: each check run (test command and result, window captures with the images attached, live checks) and what it proves. See `workflow.md` `## Verification before QA`.
-- **Review table**: one row per finding from `/code-review`, with columns finding, disposition (fixed, dismissed, standing note, filed issue, behaviour question), and reason. See `coding-standards.md` `## Review findings`.
+- **Review table**: one row per finding from `/code-review`, with columns finding, disposition (fixed, dismissed, nit, standing note, filed issue, behaviour question), and reason. See `coding-standards.md` `## Review findings`.
 - Changed GUI flows and edge cases, so the QA plan can target them.
 - If the diff edits a `.puml`/`.pen` source or renames a shipped string, the rendered artifacts it makes stale (generated PNGs, signed-off mockups).
 - The QA handoff line, last:
