@@ -26,7 +26,7 @@ Turns confirmed work into a draft PR ready for `/qa`. The user's only stop insid
    **Done when:** every ticket is committed and the agent verification command is green on the branch.
 
 5. **Review.** Run `/code-review` against the base branch. Work every finding through `coding-standards.md` `## Review findings`.
-   **Done when:** every finding has a disposition in the review table and the verification command is green after the last fix.
+   **Done when:** `## Review findings` is done by its own criterion and the verification command is green after the last fix.
 
 6. **Gather evidence** on the reviewed head, per `workflow.md` `## Verification before QA`. A capture or live check that leads to a fix sends that fix back through verify and a review of the changed area.
    **Done when:** every visible change has a capture, every applicable check has a result on the final head, and each is recorded for the evidence list.

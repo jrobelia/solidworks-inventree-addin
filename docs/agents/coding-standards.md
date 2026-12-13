@@ -196,9 +196,9 @@ A finding is an opinion until checked against the code. Work every finding from 
    - it is real but outside the PR's scope → **filed issue**, with its number;
    - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`;
    - it is a matter of taste → **nit** (below).
-4. **Re-review until a pass comes back clean**: it leaves nothing to fix, because each finding is dismissed at step 1 or left unfixed for a step 3 reason. The first review is pass one, and pass four is the backstop. A fourth pass that still finds something to fix marks a design problem, not a polish problem: stop patching, rethink that part's design, and tell the user at the next stop what changed and why.
+4. **Re-review until a pass comes back clean.** A pass is one round of fixes followed by a re-review of the changed areas. A pass is clean when it leaves nothing to fix: each finding is dismissed at step 1 or left unfixed for a step 3 reason. Four passes is the backstop. When the fourth still finds something to fix, the trouble is the design: stop patching, rethink that part, record why in the PR's design note, and tell the user at the next stop. The redesign is reviewed from pass one; if it reaches the backstop too, rule on what remains using step 3.
 
-**Done when:** every finding is fixed, dismissed with a reason, or unfixed for one of the four reasons, and the review table lists each one.
+**Done when:** the latest review left nothing to fix, or the backstop ruled on what remained; every finding is fixed, dismissed with a reason, or unfixed for one of the four reasons, and the review table lists each one.
 
 ### Calibrating smells
 
