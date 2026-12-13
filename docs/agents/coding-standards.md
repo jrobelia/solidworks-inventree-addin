@@ -190,15 +190,15 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 A finding is an opinion until checked against the code. Work every finding from `/code-review` through these steps:
 
 1. **Verify it.** Read the code it anchors to. A finding that is factually wrong or contradicts the spec is dismissed, with the reason recorded.
-2. **Fix it in this PR**, design smells included, unless you judge it a **nit**. After each fix, re-run the agent verification command and re-review the changed areas.
-   A nit is a real finding whose fix changes nothing a user, a caller, or a later maintainer relies on: a wording, naming, or layout preference no rule in this file requires. A finding that cites a rule in this file, or names a design smell, is not a nit. Skip a nit and record it in the review table with a one-line reason, so the reviewer can overrule you.
-3. **Leave it open only for one of three reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
+2. **Fix it in this PR**, design smells included. After each fix, re-run the agent verification command and re-review the changed areas.
+3. **Leave it unfixed only for one of four reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
    - the fix breaks a stronger rule → **standing note** (below);
    - it is real but outside the PR's scope → **filed issue**, with its number;
-   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`.
+   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`;
+   - it is a matter of taste → **nit**, with a one-line reason. A nit is comment wording, an already-honest local name, or the order of members or usings. User-visible text is never a nit, and neither is a finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) or by a smell. The user sees each nit in the review table at the merge stop and can overrule it. Later passes leave a recorded nit settled.
 4. **Cap at two fix-and-re-review passes.** At the cap the agent rules on what remains, using step 3, and records it.
 
-**Done when:** every finding is fixed, dismissed with a reason, skipped as a nit, or open for one of the three reasons, and the review table lists each one.
+**Done when:** every finding is fixed, dismissed with a reason, or unfixed for one of the four reasons, and the review table lists each one.
 
 ### Calibrating smells
 
