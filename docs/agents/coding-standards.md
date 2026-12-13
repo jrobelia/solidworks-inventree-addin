@@ -191,13 +191,14 @@ A finding is an opinion until checked against the code. Work every finding from 
 
 1. **Verify it.** Read the code it anchors to. A finding that is factually wrong or contradicts the spec is dismissed, with the reason recorded.
 2. **Fix it in this PR**, design smells included. After each fix, re-run the agent verification command and re-review the changed areas.
-3. **Leave it open only for one of three reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
+3. **Leave it unfixed only for one of four reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
    - the fix breaks a stronger rule → **standing note** (below);
    - it is real but outside the PR's scope → **filed issue**, with its number;
-   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`.
+   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`;
+   - it is a matter of taste → **nit** (below).
 4. **Cap at two fix-and-re-review passes.** At the cap the agent rules on what remains, using step 3, and records it.
 
-**Done when:** every finding is fixed, dismissed with a reason, or open for one of the three reasons, and the review table lists each one.
+**Done when:** every finding is fixed, dismissed with a reason, or unfixed for one of the four reasons, and the review table lists each one.
 
 ### Calibrating smells
 
@@ -211,3 +212,7 @@ These sharpen the smell baseline `/code-review` applies:
 ## Standing notes
 
 A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded as a *why* comment at its anchor in the code, with a revisit condition (`revisit if <trigger>`), and listed in the PR's review table. Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
+
+## Nits
+
+A nit is a verified finding that is a matter of taste: the wording of an accurate comment, an already-honest local name, or the order of members or usings. User-visible text is never a nit, and neither is a finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) or by a smell that survives step 1. The agent records each nit in the PR's review table with a one-line reason; the user sees the table at the merge stop and can overrule it. Later review passes leave a recorded nit settled.
