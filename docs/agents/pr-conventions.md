@@ -1,10 +1,10 @@
 # Pull request conventions
 
-This doc owns the branch, commit, PR body, and merge conventions. Skills point here rather than repeat the rules.
+Extends `/workflow:build` steps 3 and 7: branch, commit, PR body, and merge rules.
 
 ## Base branch
 
-Work targets the active milestone branch, not `main`. Cut every branch from it and open every PR against it. When unsure, read the base of an open PR: `gh api repos/{owner}/{repo}/pulls/<number> --jq .base.ref`.
+The active branch is `milestone-3`, not `main`. Branch from it and target PRs at it. `main` is the GitHub default but far behind. When the active milestone branch changes, update this line.
 
 ## Branch names
 
@@ -14,7 +14,7 @@ Work targets the active milestone branch, not `main`. Cut every branch from it a
 - Local work, bug: `fix/issue-<number>`.
 - If a name already exists, append or increment a trailing `-<N>` suffix until free.
 
-A branch that has already merged is finished. Start new work on a fresh branch from the up-to-date milestone branch.
+A branch that has already merged is finished. Start new work on a fresh branch from the up-to-date `milestone-3`.
 
 ## Commits
 
@@ -26,27 +26,26 @@ A branch that has already merged is finished. Start new work on a fresh branch f
 
 - If the branch already has an open PR and the work belongs to it, push and update that PR.
 - Otherwise push and open a new PR.
-- Open every PR as a **draft**. It leaves draft when `/qa` passes.
 
 ## PR body
 
 A PR body contains, in this order:
 
 - `Closes #<ticket>` for each ticket or bug; `Part of #<parent>` to reference a parent spec without closing it.
-- **Design note**: when a public seam changed, the seam declaration and why this cut, in one paragraph.
+- **Design note**: when a public interface changed, the module design declaration from `/workflow:coding-standards` and why this cut.
 - For a bug fix: the root cause in one line and the regression test added.
 - Acceptance criteria copied from the ticket(s).
-- **Evidence list**: each check run (test command and result, window captures with the images attached, live checks) and what it proves. See `workflow.md` `## Verification before QA`.
-- **Review table**: one row per finding from `/code-review`, with columns finding, disposition (fixed, dismissed, nit, standing note, filed issue, behaviour question), and reason. See `coding-standards.md` `## Review findings`.
+- **Evidence list**: each check run (test command and result, window captures with the images attached, live checks) and what it proves. See `build.md` `## Evidence (step 7)`.
+- **Review table**: one row per finding from `/code-review`, with columns finding, disposition (fixed, dismissed, nit, standing note, filed issue, behaviour question), and reason. See `/workflow:build` step 6.
 - Changed GUI flows and edge cases, so the QA plan can target them.
 - If the diff edits a `.puml`/`.pen` source or renames a shipped string, the rendered artifacts it makes stale (generated PNGs, signed-off mockups).
 - The QA handoff line, last:
 
-  `Run /qa on this branch. /qa takes the PR out of draft when QA passes and asks whether to merge.`
+  `Run /workflow:qa on this branch. It takes the PR out of draft when QA passes and asks whether to merge.`
 
 ## Merging
 
-Merge only on the user's explicit yes, with a merge commit to match the repo's history:
+After the user's yes, merge with a merge commit to match the repo's history:
 
 ```
 gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=merge
