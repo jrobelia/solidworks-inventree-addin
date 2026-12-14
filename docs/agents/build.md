@@ -19,11 +19,9 @@ The same format serves the playback before `/to-spec` publishes; there, post the
 
 Watch for prototype cases on every route: a new layout always gets a `/mattpocock-skills:prototype` before code, and so does a state model to feel out. `/solidworks-inventree-testing` hosts a WPF prototype; it runs only on Windows, so a cloud session runs it through Remote Control on the user's computer.
 
-## Verify and review (step 6)
+## Verify (step 6)
 
 Run `dotnet format` on the changed C# files before the verify command.
-
-**Override:** the backstop is the fourth pass, not round 3. A pass is one round of fixes followed by a re-review of the changed areas; it is clean when it leaves nothing to fix. When the fourth pass still finds something to fix, stop patching and rethink that part, as step 6 describes. The redesign is reviewed from pass one; if it reaches the backstop too, rule on what remains with step 6's unfixed reasons.
 
 ## Evidence (step 7)
 

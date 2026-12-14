@@ -4,7 +4,7 @@ Extends `/workflow:build` steps 3 and 7 (branch, commits, PR body) and the merge
 
 ## Base branch
 
-The active branch is `milestone-3`, not `main`. Branch from it and target PRs at it. When the active milestone branch changes, update this line; every other doc points here.
+Development happens on a `milestone-N` branch for the milestone in progress (currently `milestone-3`), not on `main`. Branch from it and target PRs at it. When unsure which is active, read the base of an open PR: `gh api repos/{owner}/{repo}/pulls/<number> --jq .base.ref`. When a new milestone starts, update the current name here; every other doc points here.
 
 ## Branch names
 

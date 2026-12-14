@@ -19,7 +19,7 @@ Here is the test plan — N Test Groups, N steps total.
 **Group 2: #15, #16 — Profile edit and display** (5 steps)
 1. ...
 
-Ready to start? Approve, edit, merge/split, reorder, or expand any group/step. On approval, choose step-by-step (default) or group-at-a-time for observation-only groups.
+Ready to start? Approve, edit, merge/split, reorder, or expand any group/step.
 ```
 
 ### Detailed format
@@ -34,22 +34,6 @@ Use this when the user asks to expand a step before the walk, or when presenting
    - Expected: [observable result]
 ```
 
-
-### Group walk format
-
-Use this only for a user-approved observation-only group. Include every step in the question so the user can perform them as one pass.
-
-```
-Group 1 — steps 1/8 through 3/8: Add save button
-
-1. [Step title]
-   - Preconditions: ...
-   - Action: ...
-   - Expected: ...
-2. ...
-
-All steps passed, one or more failed, or one or more skipped?
-```
 
 ## GUI functionality testing
 

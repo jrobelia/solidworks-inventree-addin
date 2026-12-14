@@ -7,11 +7,6 @@ A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree
 - Branch from, and target PRs at, the active milestone branch named in [pr-conventions.md](docs/agents/pr-conventions.md) `## Base branch`.
 - Agents verify with the command in [coding-standards.md](docs/agents/coding-standards.md) `## Build & Test Commands`.
 
-## Overrides
-
-- Review backstop is the fourth pass, not round 3: [build.md](docs/agents/build.md) `## Verify and review (step 6)`.
-- QA findings get dispositions, and QA can start from closed issues or a diff: [qa.md](docs/agents/qa.md) `## Overrides`.
-
 ## Where to look next
 
 - [UI design language: read before any XAML or GUI-visible change](docs/agents/design-language.md)
