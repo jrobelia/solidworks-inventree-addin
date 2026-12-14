@@ -146,7 +146,7 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 
 ## Review findings
 
-Additions to `/workflow:build` step 6 and the `/workflow:coding-standards` Standards axis. The backstop override is in `build.md` `## Review (step 6)`.
+Additions to `/workflow:build` step 6 and the `/mattpocock-skills:code-review` Standards and Spec axes. The backstop override is in `build.md` `## Verify and review (step 6)`.
 
 - **Mandated scaffolding is not duplication**, including per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
 - A name that contradicts its behaviour is a Spec-axis finding.

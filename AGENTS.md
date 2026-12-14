@@ -9,7 +9,7 @@ A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree
 
 ## Overrides
 
-- Review backstop is the fourth pass, not round 3: [build.md](docs/agents/build.md) `## Review (step 6)`.
+- Review backstop is the fourth pass, not round 3: [build.md](docs/agents/build.md) `## Verify and review (step 6)`.
 - QA findings get dispositions, and QA can start from closed issues or a diff: [qa.md](docs/agents/qa.md) `## Overrides`.
 
 ## Where to look next
