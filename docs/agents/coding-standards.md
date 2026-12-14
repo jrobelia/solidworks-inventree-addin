@@ -1,6 +1,6 @@
 # Coding Standards
 
-Extends `/workflow:coding-standards` with this repo's language, commands, naming, test, and code-quality rules. The verify command is in `## Build & Test Commands`.
+Extends `/workflow:coding-standards` with this repo's language, commands, naming, test, and code-quality rules. The verify command is the agent verification command in `## Build & Test Commands`.
 
 ---
 
@@ -146,9 +146,9 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 
 ## Review findings
 
-`/workflow:build` step 6 owns how findings are handled. This repo adds:
+Additions to `/workflow:build` step 6 and the `/workflow:coding-standards` Standards axis. The backstop override is in `build.md` `## Review (step 6)`.
 
-- **Backstop at four passes**, overriding step 6's round 3. A pass is one round of fixes followed by a re-review of the changed areas; it is clean when it leaves nothing to fix. When the fourth pass still finds something to fix, stop patching, rethink that part, record why in the PR's design note, and tell the user at the next stop. The redesign is reviewed from pass one.
-- **Mandated scaffolding is not duplication**: test-arrange boilerplate, per-element XAML attribute conventions, stub literals, a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
-- **A nit is taste only.** A finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) is never a nit.
+- **Mandated scaffolding is not duplication**, including per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
+- A name that contradicts its behaviour is a Spec-axis finding.
 - A finding with more than one possible fix names the smallest-interface fix.
+- A finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) is never a nit. The user sees the nits in the review table at the merge stop and can overrule them.

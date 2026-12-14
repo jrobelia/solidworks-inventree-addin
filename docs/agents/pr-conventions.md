@@ -1,10 +1,10 @@
 # Pull request conventions
 
-Extends `/workflow:build` steps 3 and 7: branch, commit, PR body, and merge rules.
+Extends `/workflow:build` steps 3 and 7 (branch, commits, PR body) and the merge stop in `/workflow:core`.
 
 ## Base branch
 
-The active branch is `milestone-3`, not `main`. Branch from it and target PRs at it. `main` is the GitHub default but far behind. When the active milestone branch changes, update this line.
+The active branch is `milestone-3`, not `main`. Branch from it and target PRs at it. When the active milestone branch changes, update this line; every other doc points here.
 
 ## Branch names
 
@@ -14,7 +14,7 @@ The active branch is `milestone-3`, not `main`. Branch from it and target PRs at
 - Local work, bug: `fix/issue-<number>`.
 - If a name already exists, append or increment a trailing `-<N>` suffix until free.
 
-A branch that has already merged is finished. Start new work on a fresh branch from the up-to-date `milestone-3`.
+A branch that has already merged is finished. Start new work on a fresh branch from the up-to-date active milestone branch.
 
 ## Commits
 

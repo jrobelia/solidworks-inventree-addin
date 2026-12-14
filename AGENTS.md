@@ -4,12 +4,13 @@ A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree
 
 - Work here follows Jon's shared `workflow` Claude plugin, starting at `/workflow:core`. Matt Pocock's skills come from the `mattpocock-skills` plugin. Both are prerequisites.
 - Repo details for the shared skills: `docs/agents/`. Repo skills: `.claude/skills/`. `.devin/skills/` is for Devin only.
-- The active branch is `milestone-3`, not `main`: [pr-conventions.md](docs/agents/pr-conventions.md) `## Base branch`.
-- Agents verify with the test command in [coding-standards.md](docs/agents/coding-standards.md) `## Build & Test Commands`. The `dotnet build` commands there are manual steps for when SolidWorks is closed.
+- Branch from, and target PRs at, the active milestone branch named in [pr-conventions.md](docs/agents/pr-conventions.md) `## Base branch`.
+- Agents verify with the command in [coding-standards.md](docs/agents/coding-standards.md) `## Build & Test Commands`.
 
 ## Overrides
 
-- Review backstop is four passes, not three: [coding-standards.md](docs/agents/coding-standards.md) `## Review findings`.
+- Review backstop is the fourth pass, not round 3: [build.md](docs/agents/build.md) `## Review (step 6)`.
+- QA findings get dispositions, and QA can start from closed issues or a diff: [qa.md](docs/agents/qa.md) `## Overrides`.
 
 ## Where to look next
 

@@ -83,18 +83,18 @@
     {
       "id": 5,
       "prompt": "Draft the PR description body for this change.",
-      "expected_output": "A PR body that follows docs/agents/pr-conventions.md — Closes line, convention structure, /qa handoff — while the prose portions still read in domain voice. Tests the scope boundary: PR bodies are agent-facing in this repo, so conventions lead and readability supports them.",
+      "expected_output": "A PR body that follows docs/agents/pr-conventions.md — Closes line, convention structure, /workflow:qa handoff — while the prose portions still read in domain voice. Tests the scope boundary: PR bodies are agent-facing in this repo, so conventions lead and readability supports them.",
       "files": [
         "evals/bom-push-guard/source.md"
       ],
       "expectations": [
-        "Follows the PR-body contract from docs/agents/pr-conventions.md: 'Closes #173' and the milestone note are present, and the '/qa' handoff line appears at the end",
+        "Follows the PR-body contract from docs/agents/pr-conventions.md: 'Closes #173' and the milestone note are present, and the '/workflow:qa' handoff line appears at the end",
         "Uses GLOSSARY.md preferred terms verbatim for every domain concept it names (BOM Compare, BOM Diff State, IpnNotFound, Push, IPN, InvenTree)",
         "Uses no GLOSSARY.md avoid-list term where the preferred term applies (no 'BOM sync', 'BOM check', 'upload', loose 'sync')",
         "Passes the unslop audit: no AI vocabulary, filler, chatbot phrases, em/en dashes, curly quotes, title-case headings, bold-as-headers, or promotional language",
         "Explains the before/after in observable terms: IpnNotFound lines could be pushed and failed server-side; now they are unchecked and the row explains why",
         "Structure serves scanning (headings, short bullets) rather than hiding the contract inside dense paragraphs",
-        "Contains no facts beyond those in source.md, apart from repo-convention boilerplate (Closes lines, milestone notes, the /qa handoff) which is expected in a PR body"
+        "Contains no facts beyond those in source.md, apart from repo-convention boilerplate (Closes lines, milestone notes, the /workflow:qa handoff) which is expected in a PR body"
       ]
     }
   ]

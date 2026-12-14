@@ -6,28 +6,28 @@ Extends `/workflow:build` with this repo's steps.
 
 The same format serves the playback before `/to-spec` publishes; there, post the confirmed playback as a comment on the published issue.
 
-- Read `GLOSSARY.md` first and write in `/domain-voice`.
+- Read `GLOSSARY.md` first.
 - Group by the workflow the engineer recognizes (Part Sync, BOM Compare, Create Part, Task Pane, Settings), not by ticket or module.
 - Name things by UI label or `GLOSSARY.md` term. Code identifiers appear only in "how it will be built", each paired with what it does.
 - "What it touches" covers stored data: InvenTree fields, SolidWorks Document Properties, the Property Mapping file.
+- Each decision names the option taken and the one passed over.
 - A behaviour the spec never settled is an **open question** in the playback, and its answer goes back into the ticket.
-- End with: "Confirm this matches what you want, or correct what doesn't."
+- End with: "Confirm this matches what you want, or correct what doesn't." After corrections, re-play only what changed.
 
 ## Design (step 4)
 
-A new layout gets a `/mattpocock-skills:prototype` before code; `/solidworks-inventree-testing` hosts it.
+Watch for prototype cases on every route: a new layout always gets a `/mattpocock-skills:prototype` before code, and so does a state model to feel out. `/solidworks-inventree-testing` hosts a WPF prototype; it runs only on Windows, so a cloud session runs it through Remote Control on the user's computer.
 
 ## Verify (step 6)
 
-- Run `dotnet format` on the changed C# files, then the verify command in `coding-standards.md` `## Build & Test Commands`.
-- The net48 suite runs only on Windows. A cloud session pushes and reads the CI run.
+Run `dotnet format` on the changed C# files before the verify command.
+
+## Review (step 6)
+
+**Override:** the backstop is the fourth pass, not round 3. A pass is one round of fixes followed by a re-review of the changed areas; it is clean when it leaves nothing to fix. When the fourth pass still finds something to fix, stop patching and rethink that part, as step 6 describes. The redesign is reviewed from pass one; if it reaches the backstop too, rule on what remains with step 6's unfixed reasons.
 
 ## Evidence (step 7)
 
-QA is the slowest stage, so prove as much as possible before it:
-
-1. **Window captures**: every visible change. Render each changed dialog or Task Pane state (`coding-standards.md` `## Build & Test Commands`), check it against `design-language.md`, and attach the images to the PR.
+1. **Window captures**: every visible change. Render each changed dialog or Task Pane state (`coding-standards.md` `## Build & Test Commands`), check it against `design-language.md`, and attach the images to the PR. Captures run only on Windows: a cloud session runs them through Remote Control on the user's computer.
 2. **Live checks**: once per PR, on the final reviewed head, when the ticket touches that side. None exist yet; a SolidWorks harness comes first, then a live InvenTree check, each a later effort the user starts.
 3. **Computer use** (clicking the real Task Pane): one-off evidence only.
-
-Captures and WPF prototypes run only on Windows: a cloud session runs them through a Remote Control session on the user's computer. The test command is safe while SolidWorks is open.
