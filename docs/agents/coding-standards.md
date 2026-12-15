@@ -146,9 +146,4 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 
 ## Review findings
 
-Additions to `/workflow:build` step 6 and the `/mattpocock-skills:code-review` Standards and Spec axes.
-
-- **Mandated scaffolding is not duplication**, including per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
-- A name that contradicts its behaviour is a Spec-axis finding.
-- A finding with more than one possible fix names the smallest-interface fix.
-- A finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) is never a nit. The user sees the nits in the review table at the merge stop and can overrule them.
+Addition to `/workflow:coding-standards` `## Review: Standards axis`: required scaffolding here includes per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.

@@ -4,14 +4,8 @@ Extends `/workflow:build` with this repo's steps.
 
 ## Playback (step 2)
 
-The same format serves the playback before `/to-spec` publishes; there, post the confirmed playback as a comment on the published issue.
-
-- Read `GLOSSARY.md` first.
-- Group by the workflow the engineer recognizes (Part Sync, BOM Compare, Create Part, Task Pane, Settings), not by ticket or module.
-- Name things by UI label or `GLOSSARY.md` term. Code identifiers appear only in "how it will be built", each paired with what it does.
-- "What it touches" covers stored data (InvenTree fields, SolidWorks Document Properties, the Property Mapping file) and settings within reach.
-- A behaviour the spec never settled is an **open question** in the playback, and its answer goes back into the ticket.
-- End with: "Confirm this matches what you want, or correct what doesn't."
+- Group by the workflow the engineer recognizes (Part Sync, BOM Compare, Create Part, Task Pane, Settings).
+- "What it touches" covers stored data: InvenTree fields, SolidWorks Document Properties, the Property Mapping file.
 
 ## Design (step 4)
 
