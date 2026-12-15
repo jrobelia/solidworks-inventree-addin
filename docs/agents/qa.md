@@ -18,7 +18,7 @@ QA that needs a build or SolidWorks runs on Jon's computer (default folder `C:\S
 
 ## Walk (step 2)
 
-- Number steps `Step k/M` across all groups, in the format in [qa/TEST-PLAN.md](qa/TEST-PLAN.md); a skipped step still advances `k`, so `M` stays fixed.
+- Present each step in the format in [qa/TEST-PLAN.md](qa/TEST-PLAN.md).
 - A GUI retest after a fix needs SolidWorks closed, a rebuild and a relaunch.
 - When a group passes, apply `qa-verified` to its issues. When steps were skipped, ask first.
 
