@@ -429,6 +429,20 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task FetchAsync_StampedPk_NotesReadFails_ReturnsFailed()
+        {
+            _client.PartByPkToReturn = SamplePart;
+            _client.ThrowOnGetPartNotes = new HttpRequestException("notes boom");
+            SeedPkDocument();
+            _coordinator.UpdateDocument();
+
+            var result = await _coordinator.FetchAsync(string.Empty);
+
+            Assert.That(result.Outcome, Is.EqualTo(PartSyncOutcome.Failed));
+            Assert.That(result.Diagnostic, Does.Contain("notes boom"));
+        }
+
+        [Test]
         public async Task FetchAsync_StampedPk_BlankDocIpn_WritesIpnBack()
         {
             _client.PartByPkToReturn = SamplePart;
@@ -523,6 +537,23 @@ namespace SwInventreeAddin.Tests
         }
 
         // ── Fetch — duplicate IPN ────────────────────────────────────────────
+
+        [Test]
+        public async Task FetchAsync_DuplicateIpn_CandidatesCarryNotes()
+        {
+            _client.PartsByIpnToReturn = new System.Collections.Generic.List<InventreePart>
+            {
+                new InventreePart { Pk = 11, Ipn = "PART-001", Revision = "B" },
+                new InventreePart { Pk = 12, Ipn = "PART-001", Revision = "A" },
+            };
+            _client.NotesByPkToReturn[11] = "notes of 11";
+            SeedIpnDocument("PART-001", "B");
+            _coordinator.UpdateDocument();
+
+            var result = await _coordinator.FetchAsync("PART-001");
+
+            Assert.That(result.MatchedCandidate!.Notes, Is.EqualTo("notes of 11"));
+        }
 
         [Test]
         public async Task FetchAsync_DuplicateIpn_OneRevisionMatch_ReturnsConfirmation()

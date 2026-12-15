@@ -205,8 +205,12 @@ namespace SwInventreeAddin.Tests.Stubs
         public int GetPartNotesCallCount { get; private set; }
         public Exception? ThrowOnGetPartNotes { get; set; }
 
-        // Like the real server, a part's notes are those of the part record last
-        // served for that PK, so tests that set InventreePart.Notes need no changes.
+        // A part's notes are those of the part record last served for that PK (a
+        // legacy server's behaviour), so tests that set InventreePart.Notes need no
+        // changes. Lookups keep Notes rather than clearing them as a v537 server
+        // would, because fixtures share part instances; the coordinator tests that
+        // use NotesByPkToReturn prove Fetch reads notes through this method.
+        // Revisit if a test needs lookups without notes.
         private readonly Dictionary<int, string> _servedNotes = new Dictionary<int, string>();
 
         public Task<string> GetPartNotesAsync(int pk)

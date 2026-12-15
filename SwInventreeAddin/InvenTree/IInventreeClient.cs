@@ -13,9 +13,9 @@ namespace SwInventreeAddin.InvenTree
         Task UpdatePartNotesAsync(int pk, string notes);
 
         /// <summary>
-        /// Reads the part's notes as plain text. Part lookups do not include them
-        /// on servers that keep notes as Note objects (API v537+), so only Part
-        /// Sync, which shows notes, pays for the extra requests (ADR 0026).
+        /// Reads the part's notes as plain text. Part lookups do not include notes
+        /// on servers that keep them as Note objects (API v537+): read them here.
+        /// Throws when the notes cannot be read.
         /// </summary>
         Task<string> GetPartNotesAsync(int pk);
         Task UpdatePartDescriptionAsync(int pk, string description);
