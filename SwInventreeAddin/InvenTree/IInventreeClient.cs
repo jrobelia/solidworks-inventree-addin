@@ -11,6 +11,13 @@ namespace SwInventreeAddin.InvenTree
         Task UpdatePartRevisionAsync(int pk, string revision);
         Task UpdatePartNameAsync(int pk, string name);
         Task UpdatePartNotesAsync(int pk, string notes);
+
+        /// <summary>
+        /// Reads the part's notes as plain text. Part lookups do not include them
+        /// on servers that keep notes as Note objects (API v537+), so only Part
+        /// Sync, which shows notes, pays for the extra requests (ADR 0026).
+        /// </summary>
+        Task<string> GetPartNotesAsync(int pk);
         Task UpdatePartDescriptionAsync(int pk, string description);
         Task UploadPartImageAsync(int pk, byte[] pngData);
         Task<byte[]?> DownloadImageAsync(string url);

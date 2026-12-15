@@ -2515,6 +2515,9 @@ namespace SwInventreeAddin.Tests
         public Task UpdatePartNotesAsync(int pk, string notes)
             => Task.CompletedTask;
 
+        public Task<string> GetPartNotesAsync(int pk)
+            => throw new System.Net.Http.HttpRequestException("simulated network error");
+
         public Task UpdatePartDescriptionAsync(int pk, string description)
             => Task.CompletedTask;
 

@@ -82,7 +82,7 @@ namespace SwInventreeAddin.InvenTree
                 int pk = el.TryGetProperty("pk", out var pkProp) ? pkProp.GetInt32() : 0;
                 if (pk > 0)
                 {
-                    var detail = await FetchPartWithNotesAsync(pk).ConfigureAwait(false);
+                    var detail = await FetchDetailAsync(pk).ConfigureAwait(false);
                     if (detail != null) { parts.Add(detail); continue; }
                 }
                 parts.Add(new InventreePart
@@ -98,40 +98,22 @@ namespace SwInventreeAddin.InvenTree
         }
 
         /// <summary>
-        /// A part with its notes. A record without the <c>notes</c> field (API
-        /// v537+) takes them from the part's SW Note; a record that still has the
-        /// field is a legacy server and costs no further request.
-        /// </summary>
-        private async Task<InventreePart?> FetchPartWithNotesAsync(int pk)
-        {
-            var (part, hasNotesField) = await ReadDetailAsync(pk).ConfigureAwait(false);
-            if (part != null && !hasNotesField && await _notes.IsSupportedAsync().ConfigureAwait(false))
-                part.Notes = await _notes.ReadAsync(pk).ConfigureAwait(false);
-            return part;
-        }
-
-        /// <summary>
-        /// Fetches a single part record from /api/part/{pk}/ without notes
-        /// resolution — GetBomAsync's sub-part fan-out reads only IPN and
-        /// revision, so each sub-part costs one request.
+        /// Fetches a single part record from /api/part/{pk}/.
         /// Returns null when the server returns a non-success status.
         /// </summary>
-        private async Task<InventreePart?> FetchDetailAsync(int pk) =>
-            (await ReadDetailAsync(pk).ConfigureAwait(false)).Part;
-
-        private async Task<(InventreePart? Part, bool HasNotesField)> ReadDetailAsync(int pk)
+        private async Task<InventreePart?> FetchDetailAsync(int pk)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/part/{pk}/");
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
-                return (null, false);
+                return null;
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
             var detail = doc.RootElement;
 
-            var part = new InventreePart
+            return new InventreePart
             {
                 Pk = pk,
                 Name = GetString(detail, "name"),
@@ -150,7 +132,6 @@ namespace SwInventreeAddin.InvenTree
                 Trackable = GetBool(detail, "trackable"),
                 Testable = GetBool(detail, "testable"),
             };
-            return (part, HasProperty(detail, "notes"));
         }
 
         public async Task<IReadOnlyList<InventreeCategory>> GetCategoriesAsync(int? parentId)
@@ -252,7 +233,7 @@ namespace SwInventreeAddin.InvenTree
         }
 
         public Task<InventreePart?> GetPartByPkAsync(int pk) =>
-            FetchPartWithNotesAsync(pk);
+            FetchDetailAsync(pk);
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
@@ -366,6 +347,20 @@ namespace SwInventreeAddin.InvenTree
 
         public Task UpdatePartRevisionAsync(int pk, string revision) => PatchPartAsync(pk, new { revision });
         public Task UpdatePartNameAsync(int pk, string name) => PatchPartAsync(pk, new { name });
+
+        /// <summary>
+        /// Reads the part's notes: its SW Note from API v537 (see
+        /// <see cref="SwNoteStore.ReadAsync"/>), else the legacy <c>notes</c> field.
+        /// </summary>
+        public async Task<string> GetPartNotesAsync(int pk)
+        {
+            if (await _notes.IsSupportedAsync().ConfigureAwait(false))
+                return await _notes.ReadAsync(pk).ConfigureAwait(false);
+
+            var part = await FetchDetailAsync(pk).ConfigureAwait(false)
+                ?? throw new HttpRequestException($"InvenTree did not return part {pk}.");
+            return part.Notes;
+        }
 
         /// <summary>
         /// Pushes notes to the part: to its SW Note from API v537 (see

@@ -12,9 +12,6 @@ namespace SwInventreeAddin.InvenTree
     /// </summary>
     internal static class InventreeJson
     {
-        public static bool HasProperty(JsonElement element, string propertyName) =>
-            element.ValueKind == JsonValueKind.Object && element.TryGetProperty(propertyName, out _);
-
         public static string GetString(JsonElement element, string propertyName) =>
             element.TryGetProperty(propertyName, out var prop)
                 ? prop.GetString() ?? string.Empty

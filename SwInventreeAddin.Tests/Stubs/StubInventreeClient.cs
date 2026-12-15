@@ -26,9 +26,9 @@ namespace SwInventreeAddin.Tests.Stubs
         {
             LastIpnRequested = ipn;
             if (ThrowOnGetPartByIpn != null) throw ThrowOnGetPartByIpn;
-            return ForceAsynchronous
+            return Serve(ForceAsynchronous
                 ? Task.Run(() => PartToReturn)
-                : Task.FromResult(PartToReturn);
+                : Task.FromResult(PartToReturn));
         }
 
         public Task UpdatePartRevisionAsync(int pk, string revision)
@@ -190,12 +190,55 @@ namespace SwInventreeAddin.Tests.Stubs
             if (ThrowOnGetPartByPk)
                 throw new HttpRequestException("Stub: GetPartByPk failed");
             if (_getPartByPkCalls.Capture(pk) is { } deferred)
-                return deferred;
+                return Serve(deferred);
             if (PartsByPkToReturn.TryGetValue(pk, out var configured))
-                return Task.FromResult(configured);
+                return Serve(Task.FromResult(configured));
             if (_partByPkQueue != null && _partByPkQueue.Count > 0)
-                return Task.FromResult(_partByPkQueue.Dequeue());
-            return Task.FromResult(PartByPkToReturn);
+                return Serve(Task.FromResult(_partByPkQueue.Dequeue()));
+            return Serve(Task.FromResult(PartByPkToReturn));
+        }
+
+        // ── GetPartNotesAsync ──────────────────────────────────────────────────
+
+        /// <summary>Notes to return per part PK, overriding the served part's Notes.</summary>
+        public Dictionary<int, string> NotesByPkToReturn { get; } = new Dictionary<int, string>();
+        public int GetPartNotesCallCount { get; private set; }
+        public Exception? ThrowOnGetPartNotes { get; set; }
+
+        // Like the real server, a part's notes are those of the part record last
+        // served for that PK, so tests that set InventreePart.Notes need no changes.
+        private readonly Dictionary<int, string> _servedNotes = new Dictionary<int, string>();
+
+        public Task<string> GetPartNotesAsync(int pk)
+        {
+            GetPartNotesCallCount++;
+            if (ThrowOnGetPartNotes != null) throw ThrowOnGetPartNotes;
+            if (NotesByPkToReturn.TryGetValue(pk, out var configured))
+                return Task.FromResult(configured);
+            lock (_servedNotes)
+                return Task.FromResult(_servedNotes.TryGetValue(pk, out var served) ? served : string.Empty);
+        }
+
+        private void Remember(InventreePart? part)
+        {
+            if (part == null) return;
+            lock (_servedNotes)
+                _servedNotes[part.Pk] = part.Notes;
+        }
+
+        private async Task<InventreePart?> Serve(Task<InventreePart?> fetch)
+        {
+            var part = await fetch.ConfigureAwait(false);
+            Remember(part);
+            return part;
+        }
+
+        private async Task<IReadOnlyList<InventreePart>> Serve(Task<IReadOnlyList<InventreePart>> fetch)
+        {
+            var parts = await fetch.ConfigureAwait(false);
+            foreach (var part in parts)
+                Remember(part);
+            return parts;
         }
 
         // ── BOM stubs ──────────────────────────────────────────────────────────
@@ -263,16 +306,16 @@ namespace SwInventreeAddin.Tests.Stubs
             LastIpnRequested = ipn;
             if (ThrowOnGetPartsByIpn != null) throw ThrowOnGetPartsByIpn;
             if (_getPartsByIpnCalls.Capture(ipn) is { } deferred)
-                return deferred;
+                return Serve(deferred);
             // If a specific list was configured, return it.
             if (PartsByIpnToReturn.Count > 0)
-                return Task.FromResult(PartsByIpnToReturn);
+                return Serve(Task.FromResult(PartsByIpnToReturn));
 
             // Fall back to PartToReturn so existing single-part tests need no changes.
             IReadOnlyList<InventreePart> result = PartToReturn != null
                 ? new List<InventreePart> { PartToReturn }
                 : new List<InventreePart>();
-            return Task.FromResult(result);
+            return Serve(Task.FromResult(result));
         }
 
         // ── GetPartWebUrl ─────────────────────────────────────────────────────

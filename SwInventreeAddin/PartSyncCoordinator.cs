@@ -401,6 +401,8 @@ namespace SwInventreeAddin
             try
             {
                 part = await _client!.GetPartByPkAsync(stampedPk).ConfigureAwait(false);
+                if (part != null)
+                    await ReadNotesAsync(part).ConfigureAwait(false);
                 if (part != null && !string.IsNullOrEmpty(part.ThumbnailUrl))
                 {
                     try { thumb = await _client.DownloadImageAsync(part.ThumbnailUrl!).ConfigureAwait(false); }
@@ -478,12 +480,17 @@ namespace SwInventreeAddin
             byte[]? thumb = null;
             Exception? error = null;
 
-            try { parts = await _client!.GetPartsByIpnAsync(ipn).ConfigureAwait(false); }
+            try
+            {
+                parts = await _client!.GetPartsByIpnAsync(ipn).ConfigureAwait(false);
+                foreach (var part in parts)
+                    await ReadNotesAsync(part).ConfigureAwait(false);
+            }
             catch (Exception ex) { error = ex; }
 
             // Only pre-fetch the thumbnail when there is exactly one
             // unambiguous result.
-            if (parts?.Count == 1 && !string.IsNullOrEmpty(parts[0].ThumbnailUrl))
+            if (error == null && parts?.Count == 1 && !string.IsNullOrEmpty(parts[0].ThumbnailUrl))
             {
                 try { thumb = await _client.DownloadImageAsync(parts[0].ThumbnailUrl!).ConfigureAwait(false); }
                 catch { /* silent — placeholder will show */ }
@@ -492,6 +499,11 @@ namespace SwInventreeAddin
             return await RunOnStaAsync(
                 () => CommitIpnFetch(token, ipn, parts, thumb, error)).ConfigureAwait(false);
         }
+
+        // Part lookups leave notes out (they cost extra requests on API v537+,
+        // ADR 0026), so Fetch reads them for the parts it shows.
+        private async Task ReadNotesAsync(InventreePart part) =>
+            part.Notes = await _client!.GetPartNotesAsync(part.Pk).ConfigureAwait(false);
 
         private PartSyncResult CommitIpnFetch(
             PartSyncOperationToken token, string ipn,

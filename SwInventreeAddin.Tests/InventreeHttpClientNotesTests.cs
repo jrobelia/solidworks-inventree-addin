@@ -51,132 +51,142 @@ namespace SwInventreeAddin.Tests
         // ── Fetch ─────────────────────────────────────────────────────────────
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_ReturnsTitledNoteContent()
+        public async Task GetPartNotesAsync_NoteApiServer_ReturnsTitledNoteContent()
         {
             _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("SMD 0402"));
+            Assert.That(notes, Is.EqualTo("SMD 0402"));
         }
 
         [Test]
-        public async Task GetPartsByIpnAsync_NoteApiServer_ReturnsTitledNoteContent()
+        public async Task GetPartsByIpnAsync_NoteApiServer_SendsNoNoteRequest()
         {
             _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            var parts = await CreateClient().GetPartsByIpnAsync(FakeNoteServer.Ipn);
+            await CreateClient().GetPartsByIpnAsync(FakeNoteServer.Ipn);
 
-            Assert.That(parts.Single().Notes, Is.EqualTo("SMD 0402"));
+            Assert.That(_server.NoteRequests, Is.Empty);
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_TaggedNoteWinsOverTitleMatch()
+        public async Task GetPartByPkAsync_NoteApiServer_SendsNoNoteRequest()
+        {
+            _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
+
+            await CreateClient().GetPartByPkAsync(PartPk);
+
+            Assert.That(_server.NoteRequests, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetPartNotesAsync_NoteApiServer_TaggedNoteWinsOverTitleMatch()
         {
             _server.AddNote(PartPk, Title, "<p>by title</p>");
             _server.AddNote(PartPk, "Renamed", "<p>tagged</p>").Tag();
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("tagged"));
+            Assert.That(notes, Is.EqualTo("tagged"));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_TitleMatchIgnoresCaseAndSpaces()
+        public async Task GetPartNotesAsync_NoteApiServer_TitleMatchIgnoresCaseAndSpaces()
         {
             _server.AddNote(PartPk, "  sw note ", "<p>SMD 0402</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("SMD 0402"));
+            Assert.That(notes, Is.EqualTo("SMD 0402"));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_DuplicateTitles_OldestWins()
+        public async Task GetPartNotesAsync_NoteApiServer_DuplicateTitles_OldestWins()
         {
             _server.AddNote(PartPk, Title, "<p>oldest</p>");
             _server.AddNote(PartPk, Title, "<p>newer</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("oldest"));
+            Assert.That(notes, Is.EqualTo("oldest"));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_IgnoresPrimaryFlag()
+        public async Task GetPartNotesAsync_NoteApiServer_IgnoresPrimaryFlag()
         {
             _server.AddNote(PartPk, "Note", "<p>primary</p>", primary: true);
             _server.AddNote(PartPk, Title, "<p>titled</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("titled"));
+            Assert.That(notes, Is.EqualTo("titled"));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_NoMatchingNote_ReturnsEmpty()
+        public async Task GetPartNotesAsync_NoteApiServer_NoMatchingNote_ReturnsEmpty()
         {
             _server.AddNote(PartPk, "Note", "<p>other</p>", primary: true);
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.Empty);
+            Assert.That(notes, Is.Empty);
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_IgnoresTemplateNotes()
+        public async Task GetPartNotesAsync_NoteApiServer_IgnoresTemplateNotes()
         {
             _server.AddTemplate(Title, "<p>template</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.Empty);
+            Assert.That(notes, Is.Empty);
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_DoesNotTagNote()
+        public async Task GetPartNotesAsync_NoteApiServer_DoesNotTagNote()
         {
             var note = _server.AddNote(PartPk, Title, "<p>SMD 0402</p>");
 
-            await CreateClient().GetPartByPkAsync(PartPk);
+            await CreateClient().GetPartNotesAsync(PartPk);
 
             Assert.That(note.IsTagged, Is.False);
         }
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_ConvertsMigratedHtmlToPlainText()
+        public async Task GetPartNotesAsync_NoteApiServer_ConvertsMigratedHtmlToPlainText()
         {
             _server.AddNote(PartPk, Title,
                 "<h2>Finish</h2><p>Anodise &amp; seal<br>Ra &lt; 1.6</p><ul><li>Black</li></ul>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("Finish\nAnodise & seal\nRa < 1.6\nBlack"));
+            Assert.That(notes, Is.EqualTo("Finish\nAnodise & seal\nRa < 1.6\nBlack"));
         }
 
         [Test]
-        public void GetPartByPkAsync_NoteApiServer_NoteListFails_Throws()
+        public void GetPartNotesAsync_NoteApiServer_NoteListFails_Throws()
         {
             _server.NoteListStatus = HttpStatusCode.InternalServerError;
-            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().GetPartByPkAsync(PartPk));
+            Assert.ThrowsAsync<HttpRequestException>(() => CreateClient().GetPartNotesAsync(PartPk));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_LegacyServer_ReadsNotesField()
+        public async Task GetPartNotesAsync_LegacyServer_ReadsNotesField()
         {
             UseLegacyServer("legacy notes");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo(_server.LegacyPartNotes));
+            Assert.That(notes, Is.EqualTo(_server.LegacyPartNotes));
         }
 
         [Test]
-        public async Task GetPartByPkAsync_LegacyServer_SendsNoNoteRequest()
+        public async Task GetPartNotesAsync_LegacyServer_SendsNoNoteRequest()
         {
             UseLegacyServer("legacy notes");
 
-            await CreateClient().GetPartByPkAsync(PartPk);
+            await CreateClient().GetPartNotesAsync(PartPk);
 
             Assert.That(_server.NoteRequests, Is.Empty);
         }
@@ -370,9 +380,9 @@ namespace SwInventreeAddin.Tests
             var client = CreateClient();
 
             await client.UpdatePartNotesAsync(PartPk, notes);
-            var part = await client.GetPartByPkAsync(PartPk);
+            var fetched = await client.GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo(notes));
+            Assert.That(fetched, Is.EqualTo(notes));
         }
 
         [Test]
@@ -398,15 +408,15 @@ namespace SwInventreeAddin.Tests
         // ── Note title ────────────────────────────────────────────────────────
 
         [Test]
-        public async Task GetPartByPkAsync_NoteApiServer_MatchesConfiguredTitle()
+        public async Task GetPartNotesAsync_NoteApiServer_MatchesConfiguredTitle()
         {
             _noteTitle = "Notiz SW";
             _server.AddNote(PartPk, Title, "<p>default title</p>");
             _server.AddNote(PartPk, "Notiz SW", "<p>configured title</p>");
 
-            var part = await CreateClient().GetPartByPkAsync(PartPk);
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
 
-            Assert.That(part!.Notes, Is.EqualTo("configured title"));
+            Assert.That(notes, Is.EqualTo("configured title"));
         }
 
         [Test]
@@ -459,10 +469,10 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
-        public void GetPartByPkAsync_NoteApiServer_TitleUnreadable_Throws()
+        public void GetPartNotesAsync_NoteApiServer_TitleUnreadable_Throws()
         {
             _noteTitle = null;
-            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().GetPartByPkAsync(PartPk));
+            Assert.ThrowsAsync<InvalidOperationException>(() => CreateClient().GetPartNotesAsync(PartPk));
         }
 
         [Test]

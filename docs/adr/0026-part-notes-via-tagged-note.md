@@ -34,23 +34,27 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   working unchanged. The editor caps it at InvenTree's 100 characters.
 - **Gate on `apiVersion` ≥ 537**, read once per client from `/api/`. A failed
   read throws and is not cached; guessing "legacy" would recreate the silent
-  no-op on a new server. A part record that still carries `notes` is a legacy
-  server and costs no extra request.
-- **Seam: `IInventreeClient` is unchanged.** All notes behaviour lives in
-  `SwNoteStore`, an internal module behind `InventreeHttpClient`: it gates on
-  the API version, finds the SW Note, reads it, and writes and tags it. The
-  client only decides when to call it (a part record without `notes` on a
-  supported server) and keeps the legacy field PATCH. Callers still just fetch
-  a part and push notes. The title is configuration of that adapter, not a call
+  no-op on a new server.
+- **Seam: notes are read on their own.** `IInventreeClient` gains
+  `GetPartNotesAsync(pk)`, the read beside the existing
+  `UpdatePartNotesAsync(pk, notes)`. Part lookups (`GetPartByPkAsync`,
+  `GetPartsByIpnAsync`) no longer resolve notes on v537+, so BOM Compare,
+  Create Part and the image refresh, which never show notes, pay no note
+  requests; Part Sync's Fetch, which shows them, calls `GetPartNotesAsync` for
+  the parts it fetched. All notes behaviour lives in `SwNoteStore`, an internal
+  module behind `InventreeHttpClient`: it gates on the API version, finds the
+  SW Note, reads it, and writes and tags it; the client keeps the legacy field
+  read and PATCH. The title is configuration of that adapter, not a call
   parameter: the client's constructor accepts a `Func<string?>` that `SwAddin`
   wires to the current Property Mapping (via `PeekConfig`), read once per notes
   operation so a changed mapping applies without rebuilding the client. Blank
-  means the default title. `null` means the mapping could not be read, and the
-  notes operation throws rather than guess a title — a guessed default could
-  create a duplicate note beside the user's own. An earlier draft threaded an
-  optional `noteTitle` through the fetch methods and the Part Sync push table;
-  it was withdrawn because "no title" silently meant "no notes" and every
-  caller had to know about notes.
+  means the default title. `null` means the mapping is not loaded or could not
+  be read, and the notes operation throws rather than guess a title — a
+  guessed default could create a duplicate note beside the user's own.
+  Rejected: an optional `noteTitle` on the fetch methods and the Part Sync push
+  table ("no title" silently meant "no notes", and every caller had to know
+  about notes), and resolving notes inside every part lookup (every screen paid
+  for notes only Part Sync shows, and a note error failed unrelated lookups).
 - **The SW Note is never retitled.** Push writes only content (and the tag), so
   users may rename the note freely in InvenTree.
 - **Content format.** Note content is HTML. Push encodes the plain text from
@@ -82,13 +86,12 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   (the first Push then tags them).
 - Changing `NoteTitle` later does not affect already-tagged notes; untagged
   notes with the old title are no longer found.
-- Every part lookup on v537+ (`GetPartByPkAsync`, `GetPartsByIpnAsync`) costs one
-  note-list request plus one metadata request per note on the part, including
-  BOM Compare's lookups of SolidWorks-only lines and Create Part.
-  `GetBomAsync`'s sub-part fan-out skips notes, so a BOM's own lines cost
-  nothing extra. Note view permission is the part's own view permission, so
-  this adds no new permission failure; a server error on the note list now
-  fails that lookup instead of silently returning empty notes.
+- Part Sync's Fetch on v537+ costs one note-list request plus one metadata
+  request per note, for each part it fetched (usually one). Note view
+  permission is the part's own view permission, so this adds no new permission
+  failure; a server error on the note list fails the Fetch instead of silently
+  showing empty notes. On a legacy server the notes read is one extra part
+  request.
 - Fetched notes come back with `\n` line breaks and no trailing spaces on a
   line, so the task pane's notes match check ignores line-ending and
   trailing-space differences; otherwise a just-pushed note would show as
