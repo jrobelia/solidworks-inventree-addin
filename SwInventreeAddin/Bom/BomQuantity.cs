@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace SwInventreeAddin.Bom
@@ -14,10 +15,11 @@ namespace SwInventreeAddin.Bom
     public sealed class BomQuantity
     {
         // A number, then optionally a unit that starts with a letter (or a
-        // degree/micro sign or inch/foot mark). "155.51", "600 mm", "2.5m" parse;
-        // "155,51" and "abc" do not, so such a Length cell leaves the row plain.
+        // degree/micro sign or inch/foot mark): "155.51", "600 mm", "2.5m".
+        // The number is checked against a culture afterwards, so "155,51"
+        // passes the shape test and fails or parses by locale.
         private static readonly Regex AmountPattern = new Regex(
-            @"^\s*(?<number>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(?<unit>(?:[A-Za-z°µ""'].*)?)$",
+            @"^\s*(?<number>[+-]?[\d.,]*\d(?:[eE][+-]?\d+)?)\s*(?<unit>(?:[A-Za-z°µ""'].*)?)$",
             RegexOptions.CultureInvariant);
 
         private BomQuantity(decimal amountValue, string amountUnit, string amountText, int pieceCount, bool isCutLength)
@@ -30,12 +32,12 @@ namespace SwInventreeAddin.Bom
         }
 
         /// <summary>The numeric part of the per-piece amount (the quantity on a plain line).</summary>
-        public decimal AmountValue { get; }
+        internal decimal AmountValue { get; }
 
-        /// <summary>The unit of the per-piece amount, whitespace removed; empty when none was given.</summary>
-        public string AmountUnit { get; }
+        /// <summary>The unit of the per-piece amount, inner spaces collapsed; empty when none was given.</summary>
+        internal string AmountUnit { get; }
 
-        /// <summary>The per-piece amount as written — what a cut-length Push sends as <c>raw_amount</c>.</summary>
+        /// <summary>The per-piece amount as its source wrote it, for display.</summary>
         public string AmountText { get; }
 
         /// <summary>Number of pieces; 1 on a plain line.</summary>
@@ -44,104 +46,112 @@ namespace SwInventreeAddin.Bom
         /// <summary>True when the line is N pieces of a per-piece amount rather than a plain quantity.</summary>
         public bool IsCutLength { get; }
 
+        /// <summary>
+        /// The per-piece amount as a cut-length Push sends it in <c>raw_amount</c>: an
+        /// invariant-culture number plus the unit, which the server converts against
+        /// the sub-part's units. A bare number is read in the sub-part's units.
+        /// </summary>
+        public string RawAmount
+        {
+            get
+            {
+                var number = AmountValue.ToString("G29", CultureInfo.InvariantCulture);
+                return AmountUnit.Length == 0 ? number : $"{number} {AmountUnit}";
+            }
+        }
+
         /// <summary>A plain quantity: one piece of <paramref name="quantity"/>.</summary>
         public static BomQuantity Plain(decimal quantity) =>
-            new BomQuantity(quantity, string.Empty, quantity.ToString("G29", CultureInfo.InvariantCulture), 1, false);
+            new BomQuantity(quantity, string.Empty, quantity.ToString("G29"), 1, false);
 
-        /// <summary>The quantity a SolidWorks BOM row asks for.</summary>
+        /// <summary>
+        /// The quantity a SolidWorks BOM row asks for. Only valid for a row whose cells
+        /// read cleanly (<see cref="SwBomLine.ReadQuantityCells"/> left
+        /// <see cref="SwBomLine.UnparsedQuantity"/> and <see cref="SwBomLine.UnparsedAmount"/>
+        /// null); any other row throws, because it must never reach a compare or a Push.
+        /// </summary>
         public static BomQuantity FromSw(SwBomLine line)
         {
             if (line == null) throw new ArgumentNullException(nameof(line));
-            if (line.Amount != null && TryParseAmount(line.Amount, out var value, out var unit))
-                return new BomQuantity(value, unit, line.Amount.Trim(), (int)line.Quantity, true);
-            return Plain(line.Quantity);
+            if (!IsReadable(line))
+                throw new InvalidOperationException("A BOM row with an unreadable Qty or Length cell has no quantity.");
+            if (line.Amount == null)
+                return Plain(line.Quantity);
+
+            if (!TryParseAmount(line.Amount, CultureInfo.CurrentCulture, out var value, out var unit)
+                || line.Quantity < 1 || line.Quantity > int.MaxValue || line.Quantity != decimal.Truncate(line.Quantity))
+                throw new InvalidOperationException(
+                    $"Cut-length row \"{line.Quantity} × {line.Amount}\" is not a whole piece count of an amount.");
+            return new BomQuantity(value, unit, line.Amount.Trim(), (int)line.Quantity, true);
         }
 
+        /// <summary>True when the row's Qty and Length cells read cleanly, so it has a quantity to compare or Push.</summary>
+        public static bool IsReadable(SwBomLine line) =>
+            line != null && line.UnparsedQuantity == null && line.UnparsedAmount == null;
+
         /// <summary>
-        /// The quantity an InvenTree BOM line holds. The per-piece amount comes from
-        /// <c>raw_amount</c> when it parses, otherwise from <c>quantity</c>; a piece
-        /// count of 0 (field absent on servers older than 1.5.1) counts as 1.
+        /// The quantity an InvenTree BOM line holds. A line with several pieces, or one
+        /// compared against a cut-length row (<paramref name="asCutLength"/>), reads its
+        /// per-piece amount from <c>raw_amount</c> (falling back to <c>quantity</c>) so
+        /// the unit shows. Any other line reads as a plain <c>quantity</c>, exactly as
+        /// before piece counts existed. A piece count below 1 (servers older than 1.5.1
+        /// do not send it) counts as 1.
         /// </summary>
-        public static BomQuantity FromInventree(InventreeBomLine line)
+        public static BomQuantity FromInventree(InventreeBomLine line, bool asCutLength)
         {
             if (line == null) throw new ArgumentNullException(nameof(line));
             int pieces = line.PieceCount < 1 ? 1 : line.PieceCount;
-            if (TryParseAmount(line.RawAmount, out var value, out var unit))
-                return new BomQuantity(value, unit, line.RawAmount.Trim(), pieces, pieces != 1 || unit.Length > 0);
-            var plain = Plain(line.Quantity);
-            return pieces == 1
-                ? plain
-                : new BomQuantity(plain.AmountValue, string.Empty, plain.AmountText, pieces, true);
-        }
-
-        /// <summary>
-        /// Reads a SolidWorks BOM row's Qty and Length cells into <paramref name="line"/>.
-        /// A Length cell that parses as an amount makes the row cut-length: Qty is then
-        /// the piece count and must be a whole number of at least 1. Otherwise the row is
-        /// plain and Qty is the quantity. A Qty that fails either rule is kept in
-        /// <see cref="SwBomLine.UnparsedQuantity"/> so the row can never push a silent 0.
-        /// </summary>
-        public static void ReadCells(SwBomLine line, string qtyText, string? lengthText)
-        {
-            if (line == null) throw new ArgumentNullException(nameof(line));
-            qtyText = (qtyText ?? string.Empty).Trim();
-            lengthText = lengthText?.Trim();
-
-            if (string.IsNullOrEmpty(lengthText) || !TryParseAmount(lengthText!, out _, out _))
-            {
-                if (decimal.TryParse(qtyText, out var qty))
-                    line.Quantity = qty;
-                else
-                    line.UnparsedQuantity = qtyText;
-                return;
-            }
-
-            line.Amount = lengthText;
-            if (decimal.TryParse(qtyText, NumberStyles.Number, CultureInfo.InvariantCulture, out var pieces)
-                && pieces >= 1 && pieces <= int.MaxValue && pieces == decimal.Truncate(pieces))
-                line.Quantity = pieces;
-            else
-                line.UnparsedQuantity = qtyText;
+            if (!asCutLength && pieces == 1)
+                return Plain(line.Quantity);
+            if (TryParseAmount(line.RawAmount, CultureInfo.InvariantCulture, out var value, out var unit))
+                return new BomQuantity(value, unit, line.RawAmount.Trim(), pieces, true);
+            return new BomQuantity(line.Quantity, string.Empty, line.Quantity.ToString("G29"), pieces, true);
         }
 
         /// <summary>True when both per-piece amounts are the same number in the same unit.</summary>
         public bool SameAmount(BomQuantity other) =>
             other != null
             && AmountValue == other.AmountValue
-            && string.Equals(AmountUnit, other.AmountUnit, StringComparison.Ordinal);
+            && string.Equals(AmountUnit.Replace(" ", string.Empty), other.AmountUnit.Replace(" ", string.Empty), StringComparison.Ordinal);
 
         /// <summary>True when both the per-piece amount and the piece count agree.</summary>
         public bool SameAs(BomQuantity other) =>
             SameAmount(other) && PieceCount == other.PieceCount;
 
-        /// <summary>
-        /// "2" for a plain line; "4 × 600 mm" for a cut-length line, or for a plain
-        /// line shown beside a cut-length one when <paramref name="asCutLength"/> is true.
-        /// </summary>
-        public string Display(bool asCutLength = false) =>
-            IsCutLength || asCutLength ? $"{PieceCount} × {AmountText}" : AmountText;
+        /// <summary>"2" for a plain line; "4 × 600 mm" for a cut-length line.</summary>
+        public string Display() =>
+            IsCutLength ? $"{PieceCount} × {AmountText}" : AmountText;
 
         /// <summary>Copies this quantity onto an InvenTree BOM line, as the server stores it after a Push.</summary>
-        public void ApplyTo(InventreeBomLine line)
+        public void CopyTo(InventreeBomLine line)
         {
             if (line == null) throw new ArgumentNullException(nameof(line));
             line.Quantity = AmountValue;
             line.PieceCount = PieceCount;
-            line.RawAmount = IsCutLength ? AmountText : string.Empty;
+            line.RawAmount = IsCutLength ? RawAmount : string.Empty;
         }
 
-        private static bool TryParseAmount(string? text, out decimal value, out string unit)
+        /// <summary>
+        /// True when <paramref name="text"/> is an amount: a number in
+        /// <paramref name="culture"/>, optionally followed by a unit.
+        /// </summary>
+        internal static bool TryParseAmount(string? text, IFormatProvider culture, out decimal value, out string unit)
         {
             value = 0;
             unit = string.Empty;
             if (string.IsNullOrWhiteSpace(text)) return false;
             var match = AmountPattern.Match(text);
             if (!match.Success) return false;
-            if (!decimal.TryParse(match.Groups["number"].Value, NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out value))
+            if (!decimal.TryParse(match.Groups["number"].Value, NumberStyles.Float, culture, out value))
                 return false;
-            unit = Regex.Replace(match.Groups["unit"].Value, @"\s+", string.Empty);
+            unit = Regex.Replace(match.Groups["unit"].Value.Trim(), @"\s+", " ");
             return true;
         }
+
+        /// <summary>
+        /// True when a cell holds any digit — an attempted amount, as opposed to a
+        /// placeholder such as "-" or "N/A" on a row that has no length.
+        /// </summary>
+        internal static bool HasDigit(string text) => text.Any(char.IsDigit);
     }
 }

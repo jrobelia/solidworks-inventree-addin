@@ -569,5 +569,43 @@ namespace SwInventreeAddin.Tests
                 Is.EqualTo(new[] { BomDiffState.Ambiguous, BomDiffState.InvenTreeOnly, BomDiffState.InvenTreeOnly }));
         }
 
+        [Test]
+        public void Diff_SameLengthDifferentCounts_PairsTheExactQuantitiesFirst()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 2, "600"), CutSwLine(10, 4, "600") },
+                new[] { CutItLine(100, 10, 4, "600"), CutItLine(101, 10, 2, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => (r.State, r.ItLine?.Pk)),
+                Is.EqualTo(new[] { (BomDiffState.Match, (int?)101), (BomDiffState.Match, (int?)100) }));
+        }
+
+        [Test]
+        public void Diff_UnreadableLengthCell_IsAmbiguous()
+        {
+            var sw = SwLine("STOCK", qty: 2, pk: 10);
+            sw.UnparsedAmount = "155.51 (approx)";
+
+            var result = BomDiffEngine.Diff(
+                new[] { sw }, new[] { CutItLine(100, 10, 2, "155.51") }, NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
+        }
+
+        [Test]
+        public void Diff_PlainRowAgainstServerLineEnteredWithUnits_IsMatch()
+        {
+            var it = ItLine(10, qty: 0.5m, ipn: "ABC");
+            it.RawAmount = "500mm";
+            it.PieceCount = 1;
+
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("ABC", qty: 0.5m, pk: 10) }, new[] { it }, NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
+        }
+
     }
 }

@@ -57,7 +57,7 @@ namespace SwInventreeAddin.Config
             = new Dictionary<string, JsonElement>();
 
         /// <summary>
-        /// Describes one of the 12 string fields and its built-in default so
+        /// Describes one string field and its built-in default so
         /// <see cref="WithDefaults"/>, <see cref="Normalized"/>, and
         /// <see cref="WithDefaults(PropertyMappingConfig?)"/> share the same map.
         /// </summary>

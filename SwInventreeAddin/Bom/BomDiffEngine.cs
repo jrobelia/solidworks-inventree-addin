@@ -101,10 +101,11 @@ namespace SwInventreeAddin.Bom
         /// <summary>
         /// Sets each resolved row's <see cref="BomDiffLine.ItLine"/>. InvenTree allows
         /// several BOM lines for one sub-part (two lengths of one stock part), so rows
-        /// pair within their sub-part by per-piece amount first. When exactly one row
-        /// and one InvenTree line are left for a sub-part, they pair too, so a changed
-        /// count or length shows as Conflict. Anything else stays unpaired: the row
-        /// reads New and the InvenTree lines read InvenTreeOnly — never a silent merge.
+        /// pair within their sub-part: first with a line of the same quantity, then with
+        /// a line of the same per-piece amount. When exactly one row and one InvenTree
+        /// line are left for a sub-part, they pair too, so a changed count or length
+        /// shows as Conflict. Anything else stays unpaired: the row reads New and the
+        /// InvenTree lines read InvenTreeOnly — never a silent merge.
         /// </summary>
         private static HashSet<InventreeBomLine> PairWithServerLines(
             List<BomDiffLine> resolved, List<InventreeBomLine> itLines)
@@ -114,15 +115,9 @@ namespace SwInventreeAddin.Bom
             {
                 var open = itLines.Where(it => it.SubPartPk == group.Key).ToList();
 
-                foreach (var line in group.Where(l => l.SwLine!.UnparsedQuantity == null))
-                {
-                    var wanted = BomQuantity.FromSw(line.SwLine!);
-                    var it = open.FirstOrDefault(i => wanted.SameAmount(BomQuantity.FromInventree(i)));
-                    if (it == null) continue;
-                    line.ItLine = it;
-                    open.Remove(it);
-                    paired.Add(it);
-                }
+                var readable = group.Where(l => BomQuantity.IsReadable(l.SwLine!)).ToList();
+                PairWhere(readable, open, paired, (wanted, it) => wanted.SameAs(it));
+                PairWhere(readable, open, paired, (wanted, it) => wanted.SameAmount(it));
 
                 var leftRows = group.Where(l => l.ItLine == null).ToList();
                 if (leftRows.Count == 1 && open.Count == 1)
@@ -132,6 +127,21 @@ namespace SwInventreeAddin.Bom
                 }
             }
             return paired;
+        }
+
+        private static void PairWhere(
+            List<BomDiffLine> rows, List<InventreeBomLine> open, HashSet<InventreeBomLine> paired,
+            Func<BomQuantity, BomQuantity, bool> same)
+        {
+            foreach (var line in rows.Where(l => l.ItLine == null))
+            {
+                var wanted = BomQuantity.FromSw(line.SwLine!);
+                var it = open.FirstOrDefault(i => same(wanted, BomQuantity.FromInventree(i, wanted.IsCutLength)));
+                if (it == null) continue;
+                line.ItLine = it;
+                open.Remove(it);
+                paired.Add(it);
+            }
         }
 
         private static void Classify(
@@ -161,9 +171,9 @@ namespace SwInventreeAddin.Bom
                 return;
             }
 
-            // A quantity cell that failed to parse must never reach a push —
+            // A Qty or Length cell that failed to parse must never reach a push —
             // not as Match, not as Conflict, and not as New.
-            if (sw.UnparsedQuantity != null)
+            if (!BomQuantity.IsReadable(sw))
             {
                 line.State = BomDiffState.Ambiguous;
                 line.DisplayIpn = pairedDisplayIpn;
@@ -172,7 +182,8 @@ namespace SwInventreeAddin.Bom
 
             if (itLine != null)
             {
-                bool match = BomQuantity.FromSw(sw).SameAs(BomQuantity.FromInventree(itLine))
+                var wanted = BomQuantity.FromSw(sw);
+                bool match = wanted.SameAs(BomQuantity.FromInventree(itLine, wanted.IsCutLength))
                           && sw.Reference == itLine.Reference
                           && sw.Note == itLine.Note;
                 line.State = match ? BomDiffState.Match : BomDiffState.Conflict;

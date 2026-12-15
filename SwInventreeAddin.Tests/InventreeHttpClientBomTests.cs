@@ -193,8 +193,11 @@ namespace SwInventreeAddin.Tests
 
         // ── Cut-length lines (#393) ────────────────────────────────────────────
 
-        private const string NewServerInfo = @"{ ""version"": ""1.7.3"", ""apiVersion"": 570 }";
-        private const string OldServerInfo = @"{ ""version"": ""1.4.0"", ""apiVersion"": 500 }";
+        private static string ServerInfo(int apiVersion) =>
+            $@"{{ ""version"": ""x"", ""apiVersion"": {apiVersion} }}";
+
+        private static readonly string NewServerInfo = ServerInfo(InventreeHttpClient.PieceCountApiVersion);
+        private static readonly string OldServerInfo = ServerInfo(InventreeHttpClient.PieceCountApiVersion - 1);
 
         private static BomQuantity CutLength(int pieces, string amount) =>
             BomQuantity.FromSw(new SwBomLine { Quantity = pieces, Amount = amount });
@@ -248,7 +251,7 @@ namespace SwInventreeAddin.Tests
                 (HttpStatusCode.OK, listJson),
                 (HttpStatusCode.OK, detailJson))).GetBomAsync(1);
 
-            Assert.That(lines[0].PieceCount, Is.EqualTo(1));
+            Assert.That(BomQuantity.FromInventree(lines[0], asCutLength: true).PieceCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -339,6 +342,45 @@ namespace SwInventreeAddin.Tests
                 CreateClient(reject).UpdateBomLineAsync(5, CutLength(2, "600 mm"), "", "", false, false));
 
             Assert.That(ex!.Message, Does.Contain("no units specified"));
+        }
+
+        [Test]
+        public void CreateBomLineAsync_CutLengthWhenServerInfoFails_ThrowsAndWritesNothing()
+        {
+            var writes = new List<string>();
+            var down = new LambdaStub(req =>
+            {
+                if (req.Content != null) writes.Add("write");
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
+            });
+
+            Assert.CatchAsync(() =>
+                CreateClient(down).CreateBomLineAsync(1, 10, CutLength(2, "600"), "", "", false, false));
+
+            Assert.That(writes, Is.Empty);
+        }
+
+        [Test]
+        public async Task CreateBomLineAsync_CutLengthAfterAFailedServerInfoRead_ReadsItAgain()
+        {
+            var writes = new List<string>();
+            bool serverUp = false;
+            var flaky = new LambdaStub(req =>
+            {
+                if (req.Content != null) writes.Add(req.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                var status = serverUp ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable;
+                var body = req.RequestUri!.AbsolutePath == "/api/" ? NewServerInfo : @"{ ""pk"": 77 }";
+                return new HttpResponseMessage(status)
+                { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+            });
+            var client = CreateClient(flaky);
+
+            Assert.CatchAsync(() => client.CreateBomLineAsync(1, 10, CutLength(2, "600"), "", "", false, false));
+            serverUp = true;
+            await client.CreateBomLineAsync(1, 10, CutLength(2, "600"), "", "", false, false);
+
+            Assert.That(writes.Count, Is.EqualTo(1));
         }
 
         // ── GetPartsByIpnAsync ─────────────────────────────────────────────────

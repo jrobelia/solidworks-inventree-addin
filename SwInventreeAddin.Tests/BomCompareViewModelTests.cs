@@ -1191,5 +1191,31 @@ namespace SwInventreeAddin.Tests
 
             Assert.That(vm.Lines[0].ItQty, Is.EqualTo("2 \u00d7 155.51"));
         }
+
+        [Test]
+        public async Task GuidanceText_UnreadableLengthCell_AsksToFixTheLength()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "STOCK", SubPartPk = 10, Quantity = 2, UnparsedAmount = "155.51 (approx)" });
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].GuidanceText, Does.StartWith("Length could not be parsed"));
+        }
+
+        [Test]
+        public async Task PushAsync_CutLengthRowFails_StatusNamesTheRowByItsQuantity()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 2, "155.51"));
+            _client.ThrowOnCreateBom = true;
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            Assert.That(vm.StatusText, Does.Contain("STOCK 2 \u00d7 155.51 ("));
+        }
     }
 }

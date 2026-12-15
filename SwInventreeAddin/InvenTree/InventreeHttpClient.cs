@@ -25,7 +25,8 @@ namespace SwInventreeAddin.InvenTree
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
 
-        // Read once, on the first cut-length BOM write; a failed read is not cached.
+        // Read on the first cut-length BOM write. Left null when the read fails, so
+        // a transient error does not block cut-length Push for the whole session.
         private int? _apiVersion;
 
         public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
@@ -259,7 +260,7 @@ namespace SwInventreeAddin.InvenTree
                     Pk = GetInt(el, "pk"),
                     SubPartPk = GetInt(el, "sub_part"),
                     Quantity = GetDecimal(el, "quantity"),
-                    PieceCount = Math.Max(1, GetInt(el, "piece_count")),
+                    PieceCount = GetInt(el, "piece_count"),
                     RawAmount = GetString(el, "raw_amount"),
                     Reference = GetString(el, "reference"),
                     Note = GetString(el, "note"),
@@ -305,8 +306,8 @@ namespace SwInventreeAddin.InvenTree
                 ["consumable"] = consumable,
                 ["optional"] = optional,
             };
-            // A plain create stays byte-for-byte what older add-ins sent; the server
-            // defaults piece_count to 1.
+            // A plain create sends no piece_count, as older add-ins did; the server
+            // defaults it to 1.
             await AddQuantityAsync(payload, quantity, resetPieceCount: false).ConfigureAwait(false);
 
             using var req = new HttpRequestMessage(HttpMethod.Post, "/api/bom/")

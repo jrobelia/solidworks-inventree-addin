@@ -227,7 +227,7 @@ namespace SwInventreeAddin.Tests.Stubs
                 Consumable = consumable,
                 Optional = optional,
             };
-            quantity.ApplyTo(created);
+            quantity.CopyTo(created);
             CreatedBomLines.Add(created);
             return Task.FromResult(CreatedBomLines.Count);
         }

@@ -58,7 +58,7 @@ namespace SwInventreeAddin.SolidWorks
                 };
 
                 if (colQty >= 0)
-                    BomQuantity.ReadCells(line,
+                    line.ReadQuantityCells(
                         table.Text2[row, colQty, false] ?? "",
                         colLength >= 0 ? table.Text2[row, colLength, false] : null);
 
