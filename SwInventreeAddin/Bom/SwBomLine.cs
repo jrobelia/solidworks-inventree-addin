@@ -9,9 +9,9 @@ namespace SwInventreeAddin.Bom
         public string Ipn { get; set; } = string.Empty;   // empty = no IPN in table
         public int SubPartPk { get; set; }                   // 0 = not resolved from custom property
 
-        // Quantity and Amount stay the cell values the SolidWorks adapter and the
-        // stubs fill in; BomQuantity.FromSw interprets them. Revisit if a third
-        // quantity form appears beside plain and cut-length rows.
+        // Quantity and Amount stay plain values the SolidWorks adapter (through
+        // ReadQuantityCells) and the stubs fill in; BomQuantity.FromSw interprets
+        // them. Revisit if a third quantity form appears beside plain and cut-length rows.
 
         /// <summary>
         /// The Qty cell: the quantity on a plain row, the piece count on a

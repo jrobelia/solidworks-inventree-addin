@@ -36,8 +36,9 @@ namespace SwInventreeAddin.Bom
         /// <summary>The unit of the per-piece amount, inner spaces collapsed; empty when none was given.</summary>
         internal string AmountUnit { get; }
 
-        /// <summary>The per-piece amount as shown: the server's <c>raw_amount</c>, or the normalised Length cell.</summary>
-        public string AmountText { get; }
+        // What Display() shows per piece: the quantity on a plain line, the server's
+        // raw_amount (or its quantity when none), or the normalised Length cell.
+        private string AmountText { get; }
 
         /// <summary>Number of pieces; 1 on a plain line.</summary>
         public int PieceCount { get; }
@@ -80,7 +81,7 @@ namespace SwInventreeAddin.Bom
         /// Reads an InvenTree BOM line the way this SolidWorks quantity compares with it:
         /// as cut-length when this row is cut-length, otherwise per <see cref="FromInventree"/>.
         /// </summary>
-        public BomQuantity ReadServerLine(InventreeBomLine line) => FromInventree(line, IsCutLength);
+        public BomQuantity ReadInventreeLine(InventreeBomLine line) => FromInventree(line, IsCutLength);
 
         /// <summary>
         /// The quantity an InvenTree BOM line holds. A line with several pieces, or one

@@ -136,7 +136,7 @@ namespace SwInventreeAddin.Bom
             foreach (var line in rows.Where(l => l.ItLine == null))
             {
                 var wanted = BomQuantity.FromSw(line.SwLine!);
-                var it = open.FirstOrDefault(i => same(wanted, wanted.ReadServerLine(i)));
+                var it = open.FirstOrDefault(i => same(wanted, wanted.ReadInventreeLine(i)));
                 if (it == null) continue;
                 line.ItLine = it;
                 open.Remove(it);
@@ -183,7 +183,7 @@ namespace SwInventreeAddin.Bom
             if (itLine != null)
             {
                 var wanted = BomQuantity.FromSw(sw);
-                bool match = wanted.SameAs(wanted.ReadServerLine(itLine))
+                bool match = wanted.SameAs(wanted.ReadInventreeLine(itLine))
                           && sw.Reference == itLine.Reference
                           && sw.Note == itLine.Note;
                 line.State = match ? BomDiffState.Match : BomDiffState.Conflict;

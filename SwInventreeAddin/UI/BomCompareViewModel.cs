@@ -51,7 +51,7 @@ namespace SwInventreeAddin.UI
         public string DisplayIpn => DiffLine.DisplayIpn;
         // An unparseable quantity cell shows its raw text — a silent 0 would lie.
         public string SwQty => DiffLine.SwLine != null
-            ? (DiffLine.SwLine.UnparsedQuantity ?? DiffLine.SwLine.UnparsedAmount ?? SwQuantity!.Display())
+            ? (SwQuantity?.Display() ?? DiffLine.SwLine.UnparsedQuantity ?? DiffLine.SwLine.UnparsedAmount ?? string.Empty)
             : string.Empty;
         // Null when there is no SolidWorks row or its Qty/Length cells did not read.
         private BomQuantity? SwQuantity =>
@@ -70,7 +70,7 @@ namespace SwInventreeAddin.UI
         // quantities also look equal.
         public string ItQty => DiffLine.ItLine == null
             ? string.Empty
-            : (SwQuantity?.ReadServerLine(DiffLine.ItLine) ?? BomQuantity.FromInventree(DiffLine.ItLine, asCutLength: false)).Display();
+            : (SwQuantity?.ReadInventreeLine(DiffLine.ItLine) ?? BomQuantity.FromInventree(DiffLine.ItLine, asCutLength: false)).Display();
         public string ItReference => DiffLine.ItLine?.Reference ?? string.Empty;
         public string ItNote => DiffLine.ItLine?.Note ?? string.Empty;
         public bool ItConsumable => DiffLine.ItLine?.Consumable ?? false;
@@ -80,7 +80,7 @@ namespace SwInventreeAddin.UI
         public string HasSubstitutesLabel => HasSubstitutes ? "Yes" : "\u2014";
         // Per-cell conflict flags — true only on Conflict rows where that specific field differs.
         public bool QtyConflict => State == BomDiffState.Conflict
-            && !SwQuantity!.SameAs(SwQuantity.ReadServerLine(DiffLine.ItLine!));
+            && !SwQuantity!.SameAs(SwQuantity.ReadInventreeLine(DiffLine.ItLine!));
         public bool ReferenceConflict => State == BomDiffState.Conflict && SwReference != ItReference;
         public bool NoteConflict => State == BomDiffState.Conflict && SwNote != ItNote;
         // GuidanceText's non-empty arms are the single source for the
