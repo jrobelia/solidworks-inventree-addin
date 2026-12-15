@@ -142,7 +142,7 @@ namespace SwInventreeAddin.InvenTree
             var title = _noteTitle();
             if (title == null)
                 throw new InvalidOperationException(
-                    "The Property Mapping could not be read, so the SW Note title is unknown. Check the Property Mapping in Settings.");
+                    "The Property Mapping is not loaded or could not be read, so the SW Note title is unknown. Check the Property Mapping in Settings.");
             return string.IsNullOrWhiteSpace(title) ? PropertyMappingConfig.DefaultNoteTitle : title.Trim();
         }
 

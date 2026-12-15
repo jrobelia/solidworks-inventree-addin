@@ -86,22 +86,21 @@ namespace SwInventreeAddin.Config
         private MappingResult ReadMappingResult()
         {
             var target = ResolveReadTarget();
-            var source = ResolveSource();
 
             try
             {
                 switch (target.Kind)
                 {
                     case ReadTargetKind.File:
-                        return Classify(Fetch(target.Path), target.Path, source);
+                        return Classify(Fetch(target.Path), target.Path, target.Source);
 
                     case ReadTargetKind.MissingSource:
                         return new MappingResult(
                             MappingHealth.Invalid,
                             new PropertyMappingConfig(),
                             $"The configured Property Mapping file was not found: {_sourcePath}",
-                            _localPath,
-                            MappingSource.Shared);
+                            target.Path,
+                            target.Source);
 
                     default:
                         // First run — write defaults so the user has a file to edit.
@@ -121,7 +120,7 @@ namespace SwInventreeAddin.Config
                     ? ex.Message
                     : $"Failed to fetch the Property Mapping file: {target.Path}";
 
-                return new MappingResult(MappingHealth.Invalid, new PropertyMappingConfig(), message, target.Path, source);
+                return new MappingResult(MappingHealth.Invalid, new PropertyMappingConfig(), message, target.Path, target.Source);
             }
         }
 
@@ -148,16 +147,16 @@ namespace SwInventreeAddin.Config
         /// target), a configured but missing shared file is never a fall-back to
         /// the local file: reading it must report the mapping as unreadable.
         /// </summary>
-        private (ReadTargetKind Kind, string Path) ResolveReadTarget()
+        private (ReadTargetKind Kind, string Path, MappingSource Source) ResolveReadTarget()
         {
             if (!string.IsNullOrEmpty(_sourcePath))
                 return File.Exists(_sourcePath)
-                    ? (ReadTargetKind.File, _sourcePath!)
-                    : (ReadTargetKind.MissingSource, _localPath);
+                    ? (ReadTargetKind.File, _sourcePath!, MappingSource.Shared)
+                    : (ReadTargetKind.MissingSource, _localPath, MappingSource.Shared);
 
             return File.Exists(_localPath)
-                ? (ReadTargetKind.File, _localPath)
-                : (ReadTargetKind.FirstRun, _localPath);
+                ? (ReadTargetKind.File, _localPath, MappingSource.Local)
+                : (ReadTargetKind.FirstRun, _localPath, MappingSource.Local);
         }
 
         /// <inheritdoc/>
