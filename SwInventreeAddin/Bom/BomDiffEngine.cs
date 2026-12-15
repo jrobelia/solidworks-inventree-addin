@@ -115,7 +115,7 @@ namespace SwInventreeAddin.Bom
             {
                 var open = itLines.Where(it => it.SubPartPk == group.Key).ToList();
 
-                var readable = group.Where(l => BomQuantity.IsReadable(l.SwLine!)).ToList();
+                var readable = group.Where(l => l.SwLine!.IsQuantityReadable).ToList();
                 PairWhere(readable, open, paired, (wanted, it) => wanted.SameAs(it));
                 PairWhere(readable, open, paired, (wanted, it) => wanted.SameAmount(it));
 
@@ -136,7 +136,7 @@ namespace SwInventreeAddin.Bom
             foreach (var line in rows.Where(l => l.ItLine == null))
             {
                 var wanted = BomQuantity.FromSw(line.SwLine!);
-                var it = open.FirstOrDefault(i => same(wanted, BomQuantity.FromInventree(i, wanted.IsCutLength)));
+                var it = open.FirstOrDefault(i => same(wanted, wanted.ReadServerLine(i)));
                 if (it == null) continue;
                 line.ItLine = it;
                 open.Remove(it);
@@ -173,7 +173,7 @@ namespace SwInventreeAddin.Bom
 
             // A Qty or Length cell that failed to parse must never reach a push —
             // not as Match, not as Conflict, and not as New.
-            if (!BomQuantity.IsReadable(sw))
+            if (!sw.IsQuantityReadable)
             {
                 line.State = BomDiffState.Ambiguous;
                 line.DisplayIpn = pairedDisplayIpn;
@@ -183,7 +183,7 @@ namespace SwInventreeAddin.Bom
             if (itLine != null)
             {
                 var wanted = BomQuantity.FromSw(sw);
-                bool match = wanted.SameAs(BomQuantity.FromInventree(itLine, wanted.IsCutLength))
+                bool match = wanted.SameAs(wanted.ReadServerLine(itLine))
                           && sw.Reference == itLine.Reference
                           && sw.Note == itLine.Note;
                 line.State = match ? BomDiffState.Match : BomDiffState.Conflict;

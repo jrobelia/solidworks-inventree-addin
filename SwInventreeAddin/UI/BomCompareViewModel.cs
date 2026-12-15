@@ -51,8 +51,11 @@ namespace SwInventreeAddin.UI
         public string DisplayIpn => DiffLine.DisplayIpn;
         // An unparseable quantity cell shows its raw text — a silent 0 would lie.
         public string SwQty => DiffLine.SwLine != null
-            ? (DiffLine.SwLine.UnparsedQuantity ?? DiffLine.SwLine.UnparsedAmount ?? BomQuantity.FromSw(DiffLine.SwLine).Display())
+            ? (DiffLine.SwLine.UnparsedQuantity ?? DiffLine.SwLine.UnparsedAmount ?? SwQuantity!.Display())
             : string.Empty;
+        // Null when there is no SolidWorks row or its Qty/Length cells did not read.
+        private BomQuantity? SwQuantity =>
+            DiffLine.SwLine != null && DiffLine.SwLine.IsQuantityReadable ? BomQuantity.FromSw(DiffLine.SwLine) : null;
         public string SwReference => DiffLine.SwLine?.Reference ?? string.Empty;
         public string SwNote => DiffLine.SwLine?.Note ?? string.Empty;
         public string SwRevision => DiffLine.SwLine?.Revision ?? string.Empty;
@@ -65,12 +68,9 @@ namespace SwInventreeAddin.UI
             && !BomDiffEngine.SameRevision(SwRevision, ItRevision);
         // Beside a cut-length row a one-piece server line reads "1 × 600", so equal
         // quantities also look equal.
-        public string ItQty => DiffLine.ItLine != null
-            ? BomQuantity.FromInventree(DiffLine.ItLine, SwIsCutLength).Display()
-            : string.Empty;
-        private bool SwIsCutLength =>
-            DiffLine.SwLine != null && BomQuantity.IsReadable(DiffLine.SwLine)
-            && BomQuantity.FromSw(DiffLine.SwLine).IsCutLength;
+        public string ItQty => DiffLine.ItLine == null
+            ? string.Empty
+            : (SwQuantity?.ReadServerLine(DiffLine.ItLine) ?? BomQuantity.FromInventree(DiffLine.ItLine, asCutLength: false)).Display();
         public string ItReference => DiffLine.ItLine?.Reference ?? string.Empty;
         public string ItNote => DiffLine.ItLine?.Note ?? string.Empty;
         public bool ItConsumable => DiffLine.ItLine?.Consumable ?? false;
@@ -80,7 +80,7 @@ namespace SwInventreeAddin.UI
         public string HasSubstitutesLabel => HasSubstitutes ? "Yes" : "\u2014";
         // Per-cell conflict flags — true only on Conflict rows where that specific field differs.
         public bool QtyConflict => State == BomDiffState.Conflict
-            && !BomQuantity.FromSw(DiffLine.SwLine!).SameAs(BomQuantity.FromInventree(DiffLine.ItLine!, SwIsCutLength));
+            && !SwQuantity!.SameAs(SwQuantity.ReadServerLine(DiffLine.ItLine!));
         public bool ReferenceConflict => State == BomDiffState.Conflict && SwReference != ItReference;
         public bool NoteConflict => State == BomDiffState.Conflict && SwNote != ItNote;
         // GuidanceText's non-empty arms are the single source for the
@@ -98,13 +98,15 @@ namespace SwInventreeAddin.UI
                 "Part has no IPN assigned in SolidWorks — edit custom property",
             BomDiffState.IpnNotFound =>
                 "IPN not found in InvenTree — create the part first",
-            BomDiffState.Ambiguous => DiffLine.SwLine?.UnparsedAmount != null
+            // An IPN that resolves to several parts never got a sub-part, so it speaks
+            // first; a row with a sub-part is Ambiguous only because a cell failed.
+            BomDiffState.Ambiguous => DiffLine.SubPartPk == 0
+                ? "IPN matches multiple InvenTree parts — set InvenTree Part PK or a unique Revision"
+                : DiffLine.SwLine?.UnparsedAmount != null
                 ? "Length could not be parsed — fix the BOM length value"
                 : DiffLine.SwLine?.UnparsedQuantity != null && DiffLine.SwLine.Amount != null
                 ? "Cut-length quantity must be a whole number of pieces — fix the BOM quantity value"
-                : DiffLine.SwLine?.UnparsedQuantity != null
-                ? "Quantity could not be parsed — fix the BOM quantity value"
-                : "IPN matches multiple InvenTree parts — set InvenTree Part PK or a unique Revision",
+                : "Quantity could not be parsed — fix the BOM quantity value",
             BomDiffState.IpnMismatch =>
                 $"IPN mismatch — SolidWorks {IpnLabel(DiffLine.SwLine?.Ipn)}, InvenTree {IpnLabel(DiffLine.ResolvedPartIpn ?? DiffLine.ItLine?.SubPartIpn)} — correct the link before Push",
             _ => string.Empty,

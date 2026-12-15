@@ -13,28 +13,28 @@ namespace SwInventreeAddin.Tests
         public void FromSw_PlainRow_IsOnePieceOfTheQuantity()
         {
             var q = BomQuantity.FromSw(new SwBomLine { Quantity = 3 });
-            Assert.That((q.IsCutLength, q.PieceCount, q.AmountValue), Is.EqualTo((false, 1, 3m)));
+            Assert.That((q.IsCutLength, q.PieceCount, q.Display()), Is.EqualTo((false, 1, "3")));
         }
 
         [Test]
         public void FromSw_CutLengthRow_IsPiecesOfTheAmount()
         {
             var q = BomQuantity.FromSw(new SwBomLine { Quantity = 4, Amount = "600 mm" });
-            Assert.That((q.IsCutLength, q.PieceCount, q.AmountValue, q.AmountUnit), Is.EqualTo((true, 4, 600m, "mm")));
+            Assert.That((q.IsCutLength, q.PieceCount, q.RawAmount), Is.EqualTo((true, 4, "600 mm")));
         }
 
         [Test]
         public void FromInventree_RawAmountWithUnit_ReadsTheAmountFromIt()
         {
             var q = BomQuantity.FromInventree(new InventreeBomLine { Quantity = 0.6m, RawAmount = "600mm", PieceCount = 4 }, asCutLength: false);
-            Assert.That((q.AmountValue, q.AmountUnit, q.PieceCount), Is.EqualTo((600m, "mm", 4)));
+            Assert.That((q.RawAmount, q.PieceCount), Is.EqualTo(("600 mm", 4)));
         }
 
         [Test]
         public void FromInventree_NoRawAmount_FallsBackToQuantity()
         {
             var q = BomQuantity.FromInventree(new InventreeBomLine { Quantity = 2, RawAmount = "" }, asCutLength: false);
-            Assert.That((q.IsCutLength, q.AmountValue), Is.EqualTo((false, 2m)));
+            Assert.That((q.IsCutLength, q.Display()), Is.EqualTo((false, "2")));
         }
 
         [Test]
@@ -139,14 +139,6 @@ namespace SwInventreeAddin.Tests
             var it = new InventreeBomLine { PieceCount = 4, RawAmount = "600mm" };
             BomQuantity.Plain(2).CopyTo(it);
             Assert.That((it.Quantity, it.PieceCount, it.RawAmount), Is.EqualTo((2m, 1, "")));
-        }
-
-        [Test]
-        [SetCulture("de-DE")]
-        public void RawAmount_CommaDecimalLocale_IsSentWithAPoint()
-        {
-            var q = BomQuantity.FromSw(new SwBomLine { Quantity = 2, Amount = "155,51 mm" });
-            Assert.That(q.RawAmount, Is.EqualTo("155.51 mm"));
         }
 
         [Test]

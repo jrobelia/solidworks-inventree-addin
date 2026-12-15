@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 
 namespace SwInventreeAddin.Bom
 {
@@ -19,8 +20,9 @@ namespace SwInventreeAddin.Bom
         public decimal Quantity { get; set; }
 
         /// <summary>
-        /// The per-piece amount from the mapped Length column (for example "600 mm")
-        /// when the cell parses as an amount; null on a plain row. Read with
+        /// The per-piece amount from the mapped Length column when the cell parses as an
+        /// amount, normalised to an invariant-culture number plus unit ("155.51",
+        /// "600 mm") so it reads the same on any thread; null on a plain row. Read with
         /// <see cref="BomQuantity.FromSw"/>.
         /// </summary>
         public string? Amount { get; set; }
@@ -46,12 +48,16 @@ namespace SwInventreeAddin.Bom
         public string Revision { get; set; } = string.Empty;
         public bool RevisionUnreadable { get; set; }
 
+        /// <summary>True when the Qty and Length cells read cleanly, so the row has a quantity to compare or Push.</summary>
+        public bool IsQuantityReadable => UnparsedQuantity == null && UnparsedAmount == null;
+
         /// <summary>
         /// Reads the row's Qty and Length cells. A Length cell that reads as an amount
         /// makes the row cut-length: Qty is then the piece count and must be a whole
         /// number of at least 1. A blank Length cell, or one with no digits (a "-"
         /// placeholder), leaves the row plain and Qty is the quantity. Cells that fail
         /// these rules land in <see cref="UnparsedQuantity"/> or <see cref="UnparsedAmount"/>.
+        /// Both cells read in the current culture, as SolidWorks formats them.
         /// </summary>
         public void ReadQuantityCells(string qtyText, string? lengthText)
         {
@@ -61,20 +67,21 @@ namespace SwInventreeAddin.Bom
             bool qtyParsed = decimal.TryParse(qtyText, NumberStyles.Number, CultureInfo.CurrentCulture, out var qty);
             if (qtyParsed) Quantity = qty;
 
-            if (!BomQuantity.HasDigit(lengthText))
+            // A cell with no digit is a placeholder ("-", "N/A") on a row without a length.
+            if (!lengthText.Any(char.IsDigit))
             {
                 if (!qtyParsed) UnparsedQuantity = qtyText;
                 return;
             }
 
-            if (!BomQuantity.TryParseAmount(lengthText, CultureInfo.CurrentCulture, out _, out _))
+            if (!BomQuantity.TryNormalizeAmount(lengthText, CultureInfo.CurrentCulture, out var amount))
             {
                 UnparsedAmount = lengthText;
                 return;
             }
 
-            Amount = lengthText;
-            if (!qtyParsed || qty < 1 || qty > int.MaxValue || qty != decimal.Truncate(qty))
+            Amount = amount;
+            if (!qtyParsed || !BomQuantity.IsPieceCount(qty))
                 UnparsedQuantity = qtyText;
         }
     }

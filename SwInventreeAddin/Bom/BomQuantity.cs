@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace SwInventreeAddin.Bom
@@ -37,7 +36,7 @@ namespace SwInventreeAddin.Bom
         /// <summary>The unit of the per-piece amount, inner spaces collapsed; empty when none was given.</summary>
         internal string AmountUnit { get; }
 
-        /// <summary>The per-piece amount as its source wrote it, for display.</summary>
+        /// <summary>The per-piece amount as shown: the server's <c>raw_amount</c>, or the normalised Length cell.</summary>
         public string AmountText { get; }
 
         /// <summary>Number of pieces; 1 on a plain line.</summary>
@@ -51,14 +50,7 @@ namespace SwInventreeAddin.Bom
         /// invariant-culture number plus the unit, which the server converts against
         /// the sub-part's units. A bare number is read in the sub-part's units.
         /// </summary>
-        public string RawAmount
-        {
-            get
-            {
-                var number = AmountValue.ToString("G29", CultureInfo.InvariantCulture);
-                return AmountUnit.Length == 0 ? number : $"{number} {AmountUnit}";
-            }
-        }
+        public string RawAmount => FormatAmount(AmountValue, AmountUnit);
 
         /// <summary>A plain quantity: one piece of <paramref name="quantity"/>.</summary>
         public static BomQuantity Plain(decimal quantity) =>
@@ -66,28 +58,29 @@ namespace SwInventreeAddin.Bom
 
         /// <summary>
         /// The quantity a SolidWorks BOM row asks for. Only valid for a row whose cells
-        /// read cleanly (<see cref="SwBomLine.ReadQuantityCells"/> left
-        /// <see cref="SwBomLine.UnparsedQuantity"/> and <see cref="SwBomLine.UnparsedAmount"/>
-        /// null); any other row throws, because it must never reach a compare or a Push.
+        /// read cleanly (<see cref="SwBomLine.IsQuantityReadable"/>); any other row
+        /// throws, because it must never reach a compare or a Push.
         /// </summary>
         public static BomQuantity FromSw(SwBomLine line)
         {
             if (line == null) throw new ArgumentNullException(nameof(line));
-            if (!IsReadable(line))
+            if (!line.IsQuantityReadable)
                 throw new InvalidOperationException("A BOM row with an unreadable Qty or Length cell has no quantity.");
             if (line.Amount == null)
                 return Plain(line.Quantity);
 
-            if (!TryParseAmount(line.Amount, CultureInfo.CurrentCulture, out var value, out var unit)
-                || line.Quantity < 1 || line.Quantity > int.MaxValue || line.Quantity != decimal.Truncate(line.Quantity))
+            if (!TryParseAmount(line.Amount, CultureInfo.InvariantCulture, out var value, out var unit)
+                || !IsPieceCount(line.Quantity))
                 throw new InvalidOperationException(
                     $"Cut-length row \"{line.Quantity} × {line.Amount}\" is not a whole piece count of an amount.");
-            return new BomQuantity(value, unit, line.Amount.Trim(), (int)line.Quantity, true);
+            return new BomQuantity(value, unit, FormatAmount(value, unit), (int)line.Quantity, true);
         }
 
-        /// <summary>True when the row's Qty and Length cells read cleanly, so it has a quantity to compare or Push.</summary>
-        public static bool IsReadable(SwBomLine line) =>
-            line != null && line.UnparsedQuantity == null && line.UnparsedAmount == null;
+        /// <summary>
+        /// Reads an InvenTree BOM line the way this SolidWorks quantity compares with it:
+        /// as cut-length when this row is cut-length, otherwise per <see cref="FromInventree"/>.
+        /// </summary>
+        public BomQuantity ReadServerLine(InventreeBomLine line) => FromInventree(line, IsCutLength);
 
         /// <summary>
         /// The quantity an InvenTree BOM line holds. A line with several pieces, or one
@@ -135,7 +128,7 @@ namespace SwInventreeAddin.Bom
         /// True when <paramref name="text"/> is an amount: a number in
         /// <paramref name="culture"/>, optionally followed by a unit.
         /// </summary>
-        internal static bool TryParseAmount(string? text, IFormatProvider culture, out decimal value, out string unit)
+        private static bool TryParseAmount(string? text, IFormatProvider culture, out decimal value, out string unit)
         {
             value = 0;
             unit = string.Empty;
@@ -149,9 +142,26 @@ namespace SwInventreeAddin.Bom
         }
 
         /// <summary>
-        /// True when a cell holds any digit — an attempted amount, as opposed to a
-        /// placeholder such as "-" or "N/A" on a row that has no length.
+        /// Reads <paramref name="text"/> as an amount in <paramref name="culture"/> and
+        /// returns it normalised: an invariant-culture number plus the unit, the form
+        /// <see cref="SwBomLine.Amount"/> holds and a Push sends.
         /// </summary>
-        internal static bool HasDigit(string text) => text.Any(char.IsDigit);
+        internal static bool TryNormalizeAmount(string? text, IFormatProvider culture, out string normalized)
+        {
+            normalized = string.Empty;
+            if (!TryParseAmount(text, culture, out var value, out var unit)) return false;
+            normalized = FormatAmount(value, unit);
+            return true;
+        }
+
+        /// <summary>True when <paramref name="count"/> is a whole number of pieces, at least 1.</summary>
+        internal static bool IsPieceCount(decimal count) =>
+            count >= 1 && count <= int.MaxValue && count == decimal.Truncate(count);
+
+        private static string FormatAmount(decimal value, string unit)
+        {
+            var number = value.ToString("G29", CultureInfo.InvariantCulture);
+            return unit.Length == 0 ? number : $"{number} {unit}";
+        }
     }
 }

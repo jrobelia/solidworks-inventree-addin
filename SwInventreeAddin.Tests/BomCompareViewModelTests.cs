@@ -1175,7 +1175,7 @@ namespace SwInventreeAddin.Tests
             await vm.PushAsync();
 
             var pushed = _client.UpdatedBomLines[0].Qty;
-            Assert.That((pushed.PieceCount, pushed.AmountText), Is.EqualTo((4, "600")));
+            Assert.That((pushed.PieceCount, pushed.RawAmount), Is.EqualTo((4, "600")));
         }
 
         [Test]
@@ -1206,7 +1206,8 @@ namespace SwInventreeAddin.Tests
         [Test]
         public async Task PushAsync_CutLengthRowFails_StatusNamesTheRowByItsQuantity()
         {
-            _bomService.LinesToReturn.Add(CutRow(10, 2, "155.51"));
+            var row = CutRow(10, 2, "155.51");
+            _bomService.LinesToReturn.Add(row);
             _client.ThrowOnCreateBom = true;
 
             var vm = CreateVm();
@@ -1215,7 +1216,23 @@ namespace SwInventreeAddin.Tests
             vm.Lines[0].IsChecked = true;
             await vm.PushAsync();
 
-            Assert.That(vm.StatusText, Does.Contain("STOCK 2 \u00d7 155.51 ("));
+            Assert.That(vm.StatusText, Does.Contain($"{row.Ipn} {BomQuantity.FromSw(row).Display()} ("));
+        }
+
+        [Test]
+        public async Task GuidanceText_AmbiguousIpnRowWithUnreadableLength_AsksToResolveTheIpnFirst()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "DUP", Quantity = 1, UnparsedAmount = "155.51 (approx)" });
+            _client.PartsByIpnToReturn = new List<InventreePart>
+            {
+                new InventreePart { Pk = 1, Ipn = "DUP" },
+                new InventreePart { Pk = 2, Ipn = "DUP" },
+            };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].GuidanceText, Does.StartWith("IPN matches multiple InvenTree parts"));
         }
     }
 }

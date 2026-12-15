@@ -294,6 +294,19 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        [SetCulture("de-DE")]
+        public async Task CreateBomLineAsync_LengthCellReadInACommaDecimalLocale_SendsAPointDecimal()
+        {
+            var row = new SwBomLine();
+            row.ReadQuantityCells("2", "155,51 mm");
+            var writes = new List<string>();
+            await CreateClient(BomServer(NewServerInfo, writes))
+                .CreateBomLineAsync(1, 10, BomQuantity.FromSw(row), "", "", false, false);
+
+            Assert.That(Json(writes[0]).GetProperty("raw_amount").GetString(), Is.EqualTo("155.51 mm"));
+        }
+
+        [Test]
         public async Task UpdateBomLineAsync_PlainQuantity_ResetsPieceCountToOne()
         {
             var writes = new List<string>();

@@ -364,7 +364,7 @@ namespace SwInventreeAddin.InvenTree
                     $"This InvenTree server (API version {_apiVersion}) cannot store a piece count. "
                     + "Cut-length BOM lines need InvenTree 1.5.1 or newer.");
 
-            payload["raw_amount"] = quantity.AmountText;
+            payload["raw_amount"] = quantity.RawAmount;
             payload["piece_count"] = quantity.PieceCount;
         }
 

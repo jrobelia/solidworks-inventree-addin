@@ -52,7 +52,7 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
-        public void ReadQuantityCells_LengthCellWithUnit_KeepsTheTextAsWritten()
+        public void ReadQuantityCells_LengthCellWithUnit_TrimsTheCell()
         {
             var line = ReadRow("4", " 600 mm ");
             Assert.That(line.Amount, Is.EqualTo("600 mm"));
@@ -60,10 +60,17 @@ namespace SwInventreeAddin.Tests
 
         [Test]
         [SetCulture("de-DE")]
-        public void ReadQuantityCells_CommaDecimalLocale_ReadsTheLengthInThatLocale()
+        public void ReadQuantityCells_CommaDecimalLocale_StoresTheAmountWithAPoint()
         {
-            var line = ReadRow("2", "155,51");
-            Assert.That(line.Amount, Is.EqualTo("155,51"));
+            var line = ReadRow("2", "155,51 mm");
+            Assert.That(line.Amount, Is.EqualTo("155.51 mm"));
+        }
+
+        [Test]
+        public void ReadQuantityCells_LengthCell_IsNormalised()
+        {
+            var line = ReadRow("2", "600mm");
+            Assert.That(line.Amount, Is.EqualTo("600 mm"));
         }
 
         [TestCase("2.5")]
