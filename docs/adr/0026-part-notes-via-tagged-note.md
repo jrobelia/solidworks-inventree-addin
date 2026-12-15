@@ -82,15 +82,17 @@ note's metadata (`sw_inventree_addin_notes: true`), with a title from the
   (the first Push then tags them).
 - Changing `NoteTitle` later does not affect already-tagged notes; untagged
   notes with the old title are no longer found.
-- Every part fetch on v537+ (`GetPartByPkAsync`, `GetPartsByIpnAsync`) costs one
-  note-list request plus one metadata request per note on the part — including
-  BOM Compare's lookups of SolidWorks-only lines. `GetBomAsync`'s sub-part
-  fan-out skips notes, so a BOM's own lines cost nothing extra.
-- Fetch also costs those requests wherever a part is looked up, including
-  BOM Compare and Create Part. Note view permission is the part's own view
-  permission in InvenTree, so this adds no new permission failure; a server
-  error on the note list now fails that lookup instead of silently returning
-  empty notes.
+- Every part lookup on v537+ (`GetPartByPkAsync`, `GetPartsByIpnAsync`) costs one
+  note-list request plus one metadata request per note on the part, including
+  BOM Compare's lookups of SolidWorks-only lines and Create Part.
+  `GetBomAsync`'s sub-part fan-out skips notes, so a BOM's own lines cost
+  nothing extra. Note view permission is the part's own view permission, so
+  this adds no new permission failure; a server error on the note list now
+  fails that lookup instead of silently returning empty notes.
+- Fetched notes come back with `\n` line breaks and no trailing spaces on a
+  line, so the task pane's notes match check ignores line-ending and
+  trailing-space differences; otherwise a just-pushed note would show as
+  different.
 - The title source runs off the STA thread, so it reads the mapping through
   `IPropertyMappingProvider.PeekConfig` — a disk read per notes operation that
   never raises `MappingChanged` (whose Settings subscriber does not marshal)

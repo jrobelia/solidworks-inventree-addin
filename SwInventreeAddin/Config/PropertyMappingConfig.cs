@@ -50,7 +50,6 @@ namespace SwInventreeAddin.Config
         /// </summary>
         public string? NoteTitle { get; set; }
 
-
         // BOM column header mappings (comma-separated aliases, case-insensitive)
         public string? BomColumnIpn { get; set; }
         public string? BomColumnQty { get; set; }

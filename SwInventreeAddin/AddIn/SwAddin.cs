@@ -569,14 +569,11 @@ namespace SwInventreeAddin.AddIn
 
         // The SW Note title source (SwNoteStore): read through the field per notes
         // operation, so a mapping swapped in by Settings applies at once. PeekConfig,
-        // not GetMappingResult, because it runs off the STA thread. Null — an
-        // unreadable mapping — makes the notes operation fail instead of guessing.
+        // not GetMappingResult, because it runs off the STA thread. Null — no mapping
+        // or an unreadable one — makes the notes operation fail instead of guessing.
         private string? ReadNoteTitle()
         {
-            var provider = _mappingProvider;
-            if (provider == null)
-                return string.Empty;
-            var mapping = provider.PeekConfig();
+            var mapping = _mappingProvider?.PeekConfig();
             return mapping == null ? null : mapping.NoteTitle ?? string.Empty;
         }
 

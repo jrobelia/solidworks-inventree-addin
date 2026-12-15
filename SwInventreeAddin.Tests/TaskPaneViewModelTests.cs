@@ -2681,6 +2681,28 @@ namespace SwInventreeAddin.Tests
             _vm = _pair.ViewModel;
         }
 
+        // ── NotesMatch ─────────────────────────────────────────────────────────
+
+        [Test]
+        public async Task NotesMatch_WhenOnlyLineEndingsAndTrailingSpacesDiffer_IsTrue()
+        {
+            _client.PartToReturn!.Notes = "Line one\nLine two";
+            _propertyService.Seed("Notes", "Line one  \r\nLine two");
+            await _vm.FetchPartAsync();
+
+            Assert.That(_vm.NotesMatch, Is.True);
+        }
+
+        [Test]
+        public async Task NotesMatch_WhenLineTextDiffers_IsFalse()
+        {
+            _client.PartToReturn!.Notes = "Line one\nLine two";
+            _propertyService.Seed("Notes", "Line one\r\nLine 2");
+            await _vm.FetchPartAsync();
+
+            Assert.That(_vm.NotesMatch, Is.False);
+        }
+
         // ── RevisionMatch ──────────────────────────────────────────────────────
 
         [Test]

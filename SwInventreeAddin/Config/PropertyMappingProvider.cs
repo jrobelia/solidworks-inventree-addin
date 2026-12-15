@@ -85,71 +85,79 @@ namespace SwInventreeAddin.Config
         /// </summary>
         private MappingResult ReadMappingResult()
         {
-            string? resolvedPath = null;
+            var target = ResolveReadTarget();
             var source = ResolveSource();
 
             try
             {
-                // Source path takes priority when configured and the file exists.
-                if (!string.IsNullOrEmpty(_sourcePath))
+                switch (target.Kind)
                 {
-                    if (File.Exists(_sourcePath))
-                    {
-                        resolvedPath = _sourcePath;
-                        return Classify(Fetch(resolvedPath!), resolvedPath!, MappingSource.Shared);
-                    }
+                    case ReadTargetKind.File:
+                        return Classify(Fetch(target.Path), target.Path, source);
 
-                    return new MappingResult(
-                        MappingHealth.Invalid,
-                        new PropertyMappingConfig(),
-                        $"The configured Property Mapping file was not found: {_sourcePath}",
-                        _localPath,
-                        MappingSource.Shared);
+                    case ReadTargetKind.MissingSource:
+                        return new MappingResult(
+                            MappingHealth.Invalid,
+                            new PropertyMappingConfig(),
+                            $"The configured Property Mapping file was not found: {_sourcePath}",
+                            _localPath,
+                            MappingSource.Shared);
+
+                    default:
+                        // First run — write defaults so the user has a file to edit.
+                        var defaults = PropertyMappingConfig.WithDefaults();
+                        SaveMapping(defaults);
+                        return new MappingResult(
+                            MappingHealth.Healthy,
+                            defaults,
+                            MappingResult.GetDefaultMessage(MappingHealth.Healthy),
+                            _localPath,
+                            MappingSource.Local);
                 }
-
-                if (File.Exists(_localPath))
-                {
-                    resolvedPath = _localPath;
-                    return Classify(Fetch(resolvedPath), resolvedPath, MappingSource.Local);
-                }
-
-                // First run — write defaults so the user has a file to edit.
-                resolvedPath = _localPath;
-                var defaults = PropertyMappingConfig.WithDefaults();
-                SaveMapping(defaults);
-                return new MappingResult(
-                    MappingHealth.Healthy,
-                    defaults,
-                    MappingResult.GetDefaultMessage(MappingHealth.Healthy),
-                    resolvedPath,
-                    MappingSource.Local);
             }
             catch (Exception ex)
             {
                 var message = ex is InvalidOperationException
                     ? ex.Message
-                    : $"Failed to fetch the Property Mapping file: {resolvedPath ?? _localPath}";
+                    : $"Failed to fetch the Property Mapping file: {target.Path}";
 
-                return new MappingResult(MappingHealth.Invalid, new PropertyMappingConfig(), message, resolvedPath ?? _localPath, source);
+                return new MappingResult(MappingHealth.Invalid, new PropertyMappingConfig(), message, target.Path, source);
             }
         }
 
         /// <inheritdoc/>
         public PropertyMappingConfig? PeekConfig()
         {
-            // Mirrors ReadMappingResult's resolution, not ResolvePath's: a configured
-            // but missing shared file is unreadable (Invalid there), never a silent
-            // fall-back to the local file.
-            if (!string.IsNullOrEmpty(_sourcePath))
-                return File.Exists(_sourcePath) ? TryFetch(_sourcePath!) : null;
-
-            return File.Exists(_localPath) ? TryFetch(_localPath) : PropertyMappingConfig.WithDefaults();
+            var target = ResolveReadTarget();
+            switch (target.Kind)
+            {
+                case ReadTargetKind.File:
+                    try { return Fetch(target.Path); }
+                    catch (InvalidOperationException) { return null; }
+                case ReadTargetKind.MissingSource:
+                    return null;
+                default:
+                    return PropertyMappingConfig.WithDefaults();
+            }
         }
 
-        private static PropertyMappingConfig? TryFetch(string path)
+        private enum ReadTargetKind { File, MissingSource, FirstRun }
+
+        /// <summary>
+        /// Which file a read uses. Unlike <see cref="ResolvePath"/> (the save
+        /// target), a configured but missing shared file is never a fall-back to
+        /// the local file: reading it must report the mapping as unreadable.
+        /// </summary>
+        private (ReadTargetKind Kind, string Path) ResolveReadTarget()
         {
-            try { return Fetch(path); }
-            catch (InvalidOperationException) { return null; }
+            if (!string.IsNullOrEmpty(_sourcePath))
+                return File.Exists(_sourcePath)
+                    ? (ReadTargetKind.File, _sourcePath!)
+                    : (ReadTargetKind.MissingSource, _localPath);
+
+            return File.Exists(_localPath)
+                ? (ReadTargetKind.File, _localPath)
+                : (ReadTargetKind.FirstRun, _localPath);
         }
 
         /// <inheritdoc/>
