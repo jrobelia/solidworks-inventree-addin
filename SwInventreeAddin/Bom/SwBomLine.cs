@@ -5,7 +5,19 @@ namespace SwInventreeAddin.Bom
         public string Reference { get; set; } = string.Empty;
         public string Ipn { get; set; } = string.Empty;   // empty = no IPN in table
         public int SubPartPk { get; set; }                   // 0 = not resolved from custom property
+
+        /// <summary>
+        /// The Qty cell: the quantity on a plain row, the piece count on a
+        /// cut-length row (<see cref="Amount"/> set).
+        /// </summary>
         public decimal Quantity { get; set; }
+
+        /// <summary>
+        /// The per-piece amount from the mapped Length column (for example "600 mm")
+        /// when the cell parses as an amount; null on a plain row. Read with
+        /// <see cref="BomQuantity.FromSw"/>.
+        /// </summary>
+        public string? Amount { get; set; }
 
         /// <summary>
         /// The raw quantity cell text when a mapped Qty column existed but did

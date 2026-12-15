@@ -6,7 +6,14 @@ namespace SwInventreeAddin.Bom
         public int SubPartPk { get; set; }
         public string SubPartIpn { get; set; } = string.Empty;  // fetched for display
         public string SubPartRevision { get; set; } = string.Empty;  // fetched for display
+        /// <summary>Amount per piece in the sub-part's units (the whole quantity when PieceCount is 1).</summary>
         public decimal Quantity { get; set; }
+
+        /// <summary>Number of pieces (<c>piece_count</c>, InvenTree 1.5.1+); 1 when the server does not send it.</summary>
+        public int PieceCount { get; set; } = 1;
+
+        /// <summary>The per-piece amount as entered (<c>raw_amount</c>, may carry a unit such as "600mm"); empty when the server does not send it.</summary>
+        public string RawAmount { get; set; } = string.Empty;
         public string Reference { get; set; } = string.Empty;
         public string Note { get; set; } = string.Empty;
         public bool Consumable { get; set; }

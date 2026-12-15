@@ -21,8 +21,8 @@ namespace SwInventreeAddin.Bom
             IReadOnlyDictionary<int, string> serverIpnByPk)
         {
             var result = new List<BomDiffLine>();
-            var itByPk = new Dictionary<int, InventreeBomLine>();
-            foreach (var it in itLines) itByPk[it.SubPartPk] = it;
+            var itLineList = itLines.ToList();
+            var resolved = new List<BomDiffLine>();
 
             foreach (var sw in swLines)
             {
@@ -77,78 +77,17 @@ namespace SwInventreeAddin.Bom
                     continue;
                 }
 
-                bool hasItLine = itByPk.TryGetValue(key, out var itLine);
-                string? serverIpn = null;
-                if (itLine != null)
-                    serverIpn = itLine.SubPartIpn;
-                else if (sw.SubPartPk > 0 && serverIpnByPk.TryGetValue(key, out var lookupIpn))
-                    serverIpn = lookupIpn;
-
-                // A stamped InvenTree Part PK is the row identity. When that
-                // part's server IPN disagrees with the SolidWorks IPN, the row
-                // must stop before quantity parsing or push eligibility.
-                if (sw.SubPartPk > 0 && serverIpn != null && !SameIpn(sw.Ipn, serverIpn))
-                {
-                    if (hasItLine) itByPk.Remove(key);
-                    result.Add(new BomDiffLine
-                    {
-                        State = BomDiffState.IpnMismatch,
-                        SwLine = sw,
-                        ItLine = itLine,
-                        SubPartPk = key,
-                        DisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
-                            ? itLine.SubPartIpn : sw.Ipn,
-                        ResolvedPartIpn = serverIpn,
-                    });
-                    continue;
-                }
-
-                // A quantity cell that failed to parse must never reach a push —
-                // not as Match, not as Conflict, and not as New. Consume any
-                // matching InvenTree line so the row shows both sides.
-                if (sw.UnparsedQuantity != null)
-                {
-                    if (hasItLine) itByPk.Remove(key);
-                    result.Add(new BomDiffLine
-                    {
-                        State = BomDiffState.Ambiguous,
-                        SwLine = sw,
-                        ItLine = itLine,
-                        SubPartPk = key,
-                        DisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
-                            ? itLine.SubPartIpn : sw.Ipn,
-                    });
-                    continue;
-                }
-
-                if (hasItLine && itLine != null)
-                {
-                    itByPk.Remove(key);
-                    bool match = sw.Quantity == itLine.Quantity
-                              && sw.Reference == itLine.Reference
-                              && sw.Note == itLine.Note;
-                    result.Add(new BomDiffLine
-                    {
-                        State = match ? BomDiffState.Match : BomDiffState.Conflict,
-                        SwLine = sw,
-                        ItLine = itLine,
-                        SubPartPk = key,
-                        DisplayIpn = string.IsNullOrEmpty(itLine.SubPartIpn) ? sw.Ipn : itLine.SubPartIpn,
-                    });
-                }
-                else
-                {
-                    result.Add(new BomDiffLine
-                    {
-                        State = BomDiffState.New,
-                        SwLine = sw,
-                        SubPartPk = key,
-                        DisplayIpn = sw.Ipn
-                    });
-                }
+                var line = new BomDiffLine { SwLine = sw, SubPartPk = key, DisplayIpn = sw.Ipn };
+                result.Add(line);
+                resolved.Add(line);
             }
 
-            foreach (var remaining in itByPk.Values)
+            var paired = PairWithServerLines(resolved, itLineList);
+
+            foreach (var line in resolved)
+                Classify(line, itLineList, serverIpnByPk);
+
+            foreach (var remaining in itLineList.Where(it => !paired.Contains(it)))
                 result.Add(new BomDiffLine
                 {
                     State = BomDiffState.InvenTreeOnly,
@@ -158,6 +97,91 @@ namespace SwInventreeAddin.Bom
                 });
 
             return result;
+        }
+        /// <summary>
+        /// Sets each resolved row's <see cref="BomDiffLine.ItLine"/>. InvenTree allows
+        /// several BOM lines for one sub-part (two lengths of one stock part), so rows
+        /// pair within their sub-part by per-piece amount first. When exactly one row
+        /// and one InvenTree line are left for a sub-part, they pair too, so a changed
+        /// count or length shows as Conflict. Anything else stays unpaired: the row
+        /// reads New and the InvenTree lines read InvenTreeOnly — never a silent merge.
+        /// </summary>
+        private static HashSet<InventreeBomLine> PairWithServerLines(
+            List<BomDiffLine> resolved, List<InventreeBomLine> itLines)
+        {
+            var paired = new HashSet<InventreeBomLine>();
+            foreach (var group in resolved.GroupBy(l => l.SubPartPk))
+            {
+                var open = itLines.Where(it => it.SubPartPk == group.Key).ToList();
+
+                foreach (var line in group.Where(l => l.SwLine!.UnparsedQuantity == null))
+                {
+                    var wanted = BomQuantity.FromSw(line.SwLine!);
+                    var it = open.FirstOrDefault(i => wanted.SameAmount(BomQuantity.FromInventree(i)));
+                    if (it == null) continue;
+                    line.ItLine = it;
+                    open.Remove(it);
+                    paired.Add(it);
+                }
+
+                var leftRows = group.Where(l => l.ItLine == null).ToList();
+                if (leftRows.Count == 1 && open.Count == 1)
+                {
+                    leftRows[0].ItLine = open[0];
+                    paired.Add(open[0]);
+                }
+            }
+            return paired;
+        }
+
+        private static void Classify(
+            BomDiffLine line, List<InventreeBomLine> itLines, IReadOnlyDictionary<int, string> serverIpnByPk)
+        {
+            var sw = line.SwLine!;
+            var itLine = line.ItLine;
+            int key = line.SubPartPk;
+
+            // Every InvenTree line for one sub-part carries that part's IPN, so any of
+            // them speaks for the server side even when this row stayed unpaired.
+            string? serverIpn = (itLine ?? itLines.FirstOrDefault(it => it.SubPartPk == key))?.SubPartIpn;
+            if (serverIpn == null && sw.SubPartPk > 0 && serverIpnByPk.TryGetValue(key, out var lookupIpn))
+                serverIpn = lookupIpn;
+
+            string pairedDisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
+                ? itLine.SubPartIpn : sw.Ipn;
+
+            // A stamped InvenTree Part PK is the row identity. When that
+            // part's server IPN disagrees with the SolidWorks IPN, the row
+            // must stop before quantity parsing or push eligibility.
+            if (sw.SubPartPk > 0 && serverIpn != null && !SameIpn(sw.Ipn, serverIpn))
+            {
+                line.State = BomDiffState.IpnMismatch;
+                line.DisplayIpn = pairedDisplayIpn;
+                line.ResolvedPartIpn = serverIpn;
+                return;
+            }
+
+            // A quantity cell that failed to parse must never reach a push —
+            // not as Match, not as Conflict, and not as New.
+            if (sw.UnparsedQuantity != null)
+            {
+                line.State = BomDiffState.Ambiguous;
+                line.DisplayIpn = pairedDisplayIpn;
+                return;
+            }
+
+            if (itLine != null)
+            {
+                bool match = BomQuantity.FromSw(sw).SameAs(BomQuantity.FromInventree(itLine))
+                          && sw.Reference == itLine.Reference
+                          && sw.Note == itLine.Note;
+                line.State = match ? BomDiffState.Match : BomDiffState.Conflict;
+                line.DisplayIpn = pairedDisplayIpn;
+            }
+            else
+            {
+                line.State = BomDiffState.New;
+            }
         }
     }
 }
