@@ -45,6 +45,7 @@ namespace SwInventreeAddin.SolidWorks
             int colQty = FindColumn(table, mapping.BomColumnQty);
             int colReference = FindColumn(table, mapping.BomColumnReference);
             int colNote = FindColumn(table, mapping.BomColumnNote);
+            int colLength = FindColumn(table, mapping.BomColumnLength);
 
             var lines = new List<SwBomLine>();
             for (int row = 1; row < rowCount; row++)
@@ -57,13 +58,9 @@ namespace SwInventreeAddin.SolidWorks
                 };
 
                 if (colQty >= 0)
-                {
-                    var qtyText = (table.Text2[row, colQty, false] ?? "").Trim();
-                    if (decimal.TryParse(qtyText, out var qty))
-                        line.Quantity = qty;
-                    else
-                        line.UnparsedQuantity = qtyText;   // malformed/blank — diff must flag Ambiguous, never push 0
-                }
+                    BomQuantity.ReadCells(line,
+                        table.Text2[row, colQty, false] ?? "",
+                        colLength >= 0 ? table.Text2[row, colLength, false] : null);
 
                 bool revisionExpected = !string.IsNullOrEmpty(mapping.RevisionProperty);
                 try

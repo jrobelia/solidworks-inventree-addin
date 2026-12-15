@@ -19,8 +19,14 @@ namespace SwInventreeAddin.InvenTree
         /// </summary>
         internal const long MaxResponseContentBytes = 16L * 1024 * 1024;
 
+        /// <summary>InvenTree API version that added <c>piece_count</c> to BOM lines (InvenTree 1.5.1).</summary>
+        internal const int PieceCountApiVersion = 532;
+
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
+
+        // Read once, on the first cut-length BOM write; a failed read is not cached.
+        private int? _apiVersion;
 
         public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
         {
@@ -253,6 +259,8 @@ namespace SwInventreeAddin.InvenTree
                     Pk = GetInt(el, "pk"),
                     SubPartPk = GetInt(el, "sub_part"),
                     Quantity = GetDecimal(el, "quantity"),
+                    PieceCount = Math.Max(1, GetInt(el, "piece_count")),
+                    RawAmount = GetString(el, "raw_amount"),
                     Reference = GetString(el, "reference"),
                     Note = GetString(el, "note"),
                     Consumable = GetBool(el, "consumable"),
@@ -284,56 +292,89 @@ namespace SwInventreeAddin.InvenTree
             return lines;
         }
 
-        public async Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, decimal quantity,
+        public async Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
         {
-            var body = JsonSerializer.Serialize(new
+            if (quantity == null) throw new ArgumentNullException(nameof(quantity));
+            var payload = new Dictionary<string, object>
             {
-                part = assemblyPk,
-                sub_part = subPartPk,
-                quantity,
-                reference,
-                note,
-                consumable,
-                optional,
-            });
+                ["part"] = assemblyPk,
+                ["sub_part"] = subPartPk,
+                ["reference"] = reference,
+                ["note"] = note,
+                ["consumable"] = consumable,
+                ["optional"] = optional,
+            };
+            // A plain create stays byte-for-byte what older add-ins sent; the server
+            // defaults piece_count to 1.
+            await AddQuantityAsync(payload, quantity, resetPieceCount: false).ConfigureAwait(false);
+
             using var req = new HttpRequestMessage(HttpMethod.Post, "/api/bom/")
             {
-                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                var detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                throw new HttpRequestException(
-                    $"InvenTree API returned {(int)response.StatusCode}: {detail}");
-            }
+            await ThrowOnBomWriteFailureAsync(response).ConfigureAwait(false);
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             using var respDoc = JsonDocument.Parse(json);
             return GetInt(respDoc.RootElement, "pk");
         }
 
-        public async Task UpdateBomLineAsync(int bomLinePk, decimal quantity,
+        public async Task UpdateBomLineAsync(int bomLinePk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
         {
-            var body = JsonSerializer.Serialize(new
+            if (quantity == null) throw new ArgumentNullException(nameof(quantity));
+            // substitutes intentionally omitted — PATCH is partial; omitting preserves server value
+            var payload = new Dictionary<string, object>
             {
-                quantity,
-                reference,
-                note,
-                consumable,
-                optional,
-                // substitutes intentionally omitted — PATCH is partial; omitting preserves server value
-            });
+                ["reference"] = reference,
+                ["note"] = note,
+                ["consumable"] = consumable,
+                ["optional"] = optional,
+            };
+            // A plain row pushed over a cut-length line must also drop its piece count,
+            // or the server keeps multiplying. Servers older than 1.5.1 ignore the field.
+            await AddQuantityAsync(payload, quantity, resetPieceCount: true).ConfigureAwait(false);
+
             using var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"/api/bom/{bomLinePk}/")
             {
-                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            await ThrowOnBomWriteFailureAsync(response).ConfigureAwait(false);
+        }
+
+        private async Task AddQuantityAsync(Dictionary<string, object> payload, BomQuantity quantity, bool resetPieceCount)
+        {
+            if (!quantity.IsCutLength)
+            {
+                payload["quantity"] = quantity.AmountValue;
+                if (resetPieceCount) payload["piece_count"] = 1;
+                return;
+            }
+
+            // An older server accepts raw_amount but silently drops piece_count, which
+            // would store one piece where the row asks for several — refuse instead.
+            if (_apiVersion == null)
+                _apiVersion = (await GetServerInfoAsync().ConfigureAwait(false)).ApiVersion;
+            if (_apiVersion < PieceCountApiVersion)
                 throw new HttpRequestException(
-                    $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
+                    $"This InvenTree server (API version {_apiVersion}) cannot store a piece count. "
+                    + "Cut-length BOM lines need InvenTree 1.5.1 or newer.");
+
+            payload["raw_amount"] = quantity.AmountText;
+            payload["piece_count"] = quantity.PieceCount;
+        }
+
+        private static async Task ThrowOnBomWriteFailureAsync(HttpResponseMessage response)
+        {
+            if (response.IsSuccessStatusCode) return;
+            // The body names the field the server rejected (for example a unit'd amount
+            // on a part with no units), which the BOM Compare row shows to the engineer.
+            var detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"InvenTree API returned {(int)response.StatusCode}: {detail}");
         }
 
         public Task UpdatePartRevisionAsync(int pk, string revision) => PatchPartAsync(pk, new { revision });

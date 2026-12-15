@@ -2541,11 +2541,11 @@ namespace SwInventreeAddin.Tests
             => Task.FromResult<System.Collections.Generic.IReadOnlyList<SwInventreeAddin.Bom.InventreeBomLine>>(
                 new System.Collections.Generic.List<SwInventreeAddin.Bom.InventreeBomLine>());
 
-        public Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, decimal quantity,
+        public Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, SwInventreeAddin.Bom.BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
             => Task.FromResult(0);
 
-        public Task UpdateBomLineAsync(int bomLinePk, decimal quantity,
+        public Task UpdateBomLineAsync(int bomLinePk, SwInventreeAddin.Bom.BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
             => Task.CompletedTask;
 

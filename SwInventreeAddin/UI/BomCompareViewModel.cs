@@ -51,7 +51,7 @@ namespace SwInventreeAddin.UI
         public string DisplayIpn => DiffLine.DisplayIpn;
         // An unparseable quantity cell shows its raw text — a silent 0 would lie.
         public string SwQty => DiffLine.SwLine != null
-            ? (DiffLine.SwLine.UnparsedQuantity ?? DiffLine.SwLine.Quantity.ToString("G29"))
+            ? (DiffLine.SwLine.UnparsedQuantity ?? BomQuantity.FromSw(DiffLine.SwLine).Display())
             : string.Empty;
         public string SwReference => DiffLine.SwLine?.Reference ?? string.Empty;
         public string SwNote => DiffLine.SwLine?.Note ?? string.Empty;
@@ -63,7 +63,11 @@ namespace SwInventreeAddin.UI
             && DiffLine.ItLine != null
             && !(SwRevision.Length == 0 && ItRevision.Length == 0)
             && !BomDiffEngine.SameRevision(SwRevision, ItRevision);
-        public string ItQty => DiffLine.ItLine != null ? DiffLine.ItLine.Quantity.ToString("G29") : string.Empty;
+        // Beside a cut-length row a plain server line reads "1 × 600", so equal
+        // quantities also look equal.
+        public string ItQty => DiffLine.ItLine != null
+            ? BomQuantity.FromInventree(DiffLine.ItLine).Display(asCutLength: DiffLine.SwLine?.Amount != null)
+            : string.Empty;
         public string ItReference => DiffLine.ItLine?.Reference ?? string.Empty;
         public string ItNote => DiffLine.ItLine?.Note ?? string.Empty;
         public bool ItConsumable => DiffLine.ItLine?.Consumable ?? false;
@@ -72,7 +76,8 @@ namespace SwInventreeAddin.UI
         public bool HasSubstitutes => DiffLine.ItLine?.HasSubstitutes ?? false;
         public string HasSubstitutesLabel => HasSubstitutes ? "Yes" : "\u2014";
         // Per-cell conflict flags — true only on Conflict rows where that specific field differs.
-        public bool QtyConflict => State == BomDiffState.Conflict && SwQty != ItQty;
+        public bool QtyConflict => State == BomDiffState.Conflict
+            && !BomQuantity.FromSw(DiffLine.SwLine!).SameAs(BomQuantity.FromInventree(DiffLine.ItLine!));
         public bool ReferenceConflict => State == BomDiffState.Conflict && SwReference != ItReference;
         public bool NoteConflict => State == BomDiffState.Conflict && SwNote != ItNote;
         // GuidanceText's non-empty arms are the single source for the
@@ -296,7 +301,7 @@ namespace SwInventreeAddin.UI
                     {
                         int newPk = await _client.CreateBomLineAsync(
                             _assemblyPk, line.SubPartPk,
-                            line.SwLine!.Quantity, line.SwLine.Reference, line.SwLine.Note,
+                            BomQuantity.FromSw(line.SwLine!), line.SwLine!.Reference, line.SwLine.Note,
                             false, false).ConfigureAwait(false);
                         // Store the server-assigned PK so a subsequent update can reference it.
                         line.NewBomLinePk = newPk;
@@ -306,7 +311,7 @@ namespace SwInventreeAddin.UI
                     {
                         await _client.UpdateBomLineAsync(
                             line.ItLine!.Pk,
-                            line.SwLine!.Quantity, line.SwLine.Reference, line.SwLine.Note,
+                            BomQuantity.FromSw(line.SwLine!), line.SwLine!.Reference, line.SwLine.Note,
                             line.ItLine.Consumable, line.ItLine.Optional).ConfigureAwait(false);
                         updated++;
                     }
@@ -356,15 +361,15 @@ namespace SwInventreeAddin.UI
                             Pk = vm.DiffLine.NewBomLinePk,
                             SubPartPk = vm.DiffLine.SubPartPk,
                             SubPartIpn = vm.DiffLine.DisplayIpn,
-                            Quantity = sw.Quantity,
                             Reference = sw.Reference,
                             Note = sw.Note,
                         };
+                        BomQuantity.FromSw(sw).ApplyTo(vm.DiffLine.ItLine);
                     }
                     else
                     {
                         // Conflict: update the IT fields to match what we pushed.
-                        vm.DiffLine.ItLine.Quantity = sw.Quantity;
+                        BomQuantity.FromSw(sw).ApplyTo(vm.DiffLine.ItLine);
                         vm.DiffLine.ItLine.Reference = sw.Reference;
                         vm.DiffLine.ItLine.Note = sw.Note;
                     }
