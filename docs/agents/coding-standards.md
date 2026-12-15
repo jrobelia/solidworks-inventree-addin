@@ -144,6 +144,6 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 
 ---
 
-## Review findings
+## Review: Standards axis
 
-Addition to `/workflow:coding-standards` `## Review: Standards axis`: required scaffolding here includes per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
+Addition to `/workflow:coding-standards` `## Review: Standards axis`: required scaffolding here includes per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract.

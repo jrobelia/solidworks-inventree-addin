@@ -1,6 +1,6 @@
 # Pull request conventions
 
-Extends `/workflow:build` steps 3 and 7 (branch, commits, PR body) and the merge stop in `/workflow:core`.
+Extends `/workflow:build` steps 3, 5 and 7 (branch, commits, PR body) and the merge stop in `/workflow:core`.
 
 ## Base branch
 

@@ -10,8 +10,8 @@ QA that needs a build or SolidWorks runs on Jon's computer (default folder `C:\S
 
 - Group the changes by feature area in `GLOSSARY.md` names (Task Pane, Settings, Create Part, BOM Compare): user-facing surfaces (XAML, ViewModels, `Config/` types that affect Mapping Health or gating, new ADRs), removed controls, changed gating.
 - Host-only behaviour (document events, Task Pane hosting, live server writes) always gets a step unless a live check proved it.
-- Plan format, edge cases and diff-to-test signals: [qa/TEST-PLAN.md](qa/TEST-PLAN.md), [qa/CHECKLIST.md](qa/CHECKLIST.md).
-- Run [qa/PREFLIGHT.md](qa/PREFLIGHT.md) before the walk. A failed build or test run stops QA.
+- Step format, GUI coverage and diff-to-test signals: [qa/TEST-PLAN.md](qa/TEST-PLAN.md). Common edge cases: [qa/CHECKLIST.md](qa/CHECKLIST.md).
+- Run [qa/PREFLIGHT.md](qa/PREFLIGHT.md) before the walk.
 
 ## Walk (step 4)
 
