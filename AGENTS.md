@@ -1,5 +1,7 @@
 # InvenTree Link for SOLIDWORKS
 
+Home: OpenRespirator (SolidWorks).
+
 A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree inventory server.
 
 - Work here follows Jon's shared `workflow` Claude plugin, starting at `/workflow:core`. Matt Pocock's skills come from the `mattpocock-skills` plugin. Both are prerequisites.
