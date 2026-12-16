@@ -1,6 +1,6 @@
 # Coding Standards
 
-This file defines the coding standards for this project. It is the Standards-axis rulebook for `/code-review`, and the source of the agent verification command, the module-design rules, and the rules for handling review findings.
+Extends `/workflow:coding-standards` with this repo's language, commands, naming, test, and code-quality rules. The verify command is the agent verification command in `## Build & Test Commands`.
 
 ---
 
@@ -68,52 +68,17 @@ Rules:
 - Stub adapters mirror production semantics — writes apply, reads reflect writes, deletes remove — never merely record calls. A recording-only stub hides re-read bugs and bends the production code it stands behind into compensating for the stub (the #232 `StubConfigProvider.SaveServerConfig` bug). Adapters sharing a seam run one contract suite — e.g. `ConfigProviderContract`, executed by `StubConfigProviderContractTests` and `EncryptedConfigProviderTests` — so a divergence fails a named behaviour.
 - Every guard clause implies a stub that can violate it. A stub that only honours the contract leaves the guard dead code, so give the stub a misbehave knob — e.g. `StubSettingsApplyService.IgnoreCallerCancellation` delivers a normal result after the caller's token fires — and test the guard through it.
 - Firing an event the subject itself publishes goes through the field-like event's compiler-generated backing field (`GetField("<EventName>", NonPublic | Instance)` → `as EventHandler<T>` → `Invoke`) — the approved headless technique, not a smell. A WPF control's own events use `RaiseEvent` instead.
-- A literal that must match fixture data derives from the fixture (`FetchedPart.Pk.ToString()`), never a retyped constant — a retyped literal stays green after the fixture drifts while the boundary it guarded silently dies.
 
 ---
 
 ## Module Design
 
-Design **deep modules**: a lot of behaviour behind a small interface, placed at a clean **seam**, testable through that interface. This gives callers **leverage**, maintainers **locality**, and the codebase **testability**.
-
-### Vocabulary
-
-- **Module** — the umbrella term for anything with an interface and an implementation: a function, class, package, or cross-layer slice.
-- **Interface** — everything a caller must know to use the module correctly: signatures, invariants, ordering constraints, error modes, configuration, and performance.
-- **Depth** — behaviour per unit of interface. A module is **deep** when a large amount of behaviour sits behind a small interface, **shallow** when the interface is nearly as complex as the implementation.
-- **Seam** — the place where a module's interface lives; where behaviour can change without editing the caller.
-- **Adapter** — a concrete implementation at a seam. `InventreeHttpClient` and `StubInventreeClient` both satisfy `IInventreeClient`; `SwDocumentPropertyService` and `StubDocumentPropertyService` both satisfy `IDocumentPropertyService`; `SwAssemblyBomService` and `StubAssemblyBomService` both satisfy `IAssemblyBomService`; `SwViewportCaptureService` and `StubViewportCaptureService` both satisfy `IViewportCaptureService`.
-- **Leverage** — more capability per unit of interface learned.
-- **Locality** — bugs, knowledge, and verification concentrated in one place.
-
-### Seam declaration
-
-Before code that creates, changes, or removes a public seam, state its **seam declaration**: the public interface, its production and test adapters, the deletion-test result, and why this cut. It goes in the PR's design note.
-
-### Design tests
-
-- **The deletion test.** Deleting the module should force its complexity back onto callers; if it only passes through, it is shallow.
-- **The interface is the test surface.** Callers and tests cross the same seam.
-- **One adapter means a hypothetical seam. Two adapters means a real one.** Introduce an interface only when a production adapter and a test adapter both sit at the seam.
-- **Depth is a property of the interface, not the implementation.** A module can be composed internally; the caller must not see the parts.
-- **YAGNI and simplicity.** Only deepen a module or introduce a seam where the code has already shown a need: multiple callers, real test variation, or repeated change. Prefer a boring, direct implementation until the simple version leaks complexity or forces duplication.
-
-### Applying it here
-
-The rules in this file are consequences of this philosophy:
+`/workflow:coding-standards` `## Module design` owns the rules. In this repo they mean:
 
 - **Interfaces for all cross-layer dependencies** create real seams. `IInventreeClient`, `IDocumentPropertyService`, `IAssemblyBomService`, and `IViewportCaptureService` each have production and `Stub*` test adapters.
 - **No static state** keeps module interfaces explicit.
 - **No business logic in UI code** puts depth behind services and ViewModels, not in XAML code-behind. A `Part Sync` module exposes `Fetch`, `Apply`, and `Push`; a `BOM Compare` module hides SolidWorks BOM table traversal and InvenTree diff logic behind `Compare` and `Push`.
 - **Accept dependencies, don't create them.** Prefer `public SomeService(IInventreeClient client)` over constructing `new InventreeHttpClient()` inside the class.
-
-Before adding a public method or class, ask:
-
-1. Can I reduce the number of methods?
-2. Can I simplify the parameters?
-3. Can I hide more complexity inside?
-
-For the shared vocabulary, design-it-twice patterns, and deepening guidance, consult the `/codebase-design` skill. This `## Module Design` section remains the repo's local source of truth; do not duplicate those definitions elsewhere.
 
 ---
 
@@ -131,7 +96,7 @@ For the shared vocabulary, design-it-twice patterns, and deepening guidance, con
 - **Property names user-configurable.** Never hardcode SolidWorks ↔ InvenTree property name mappings; always read from `IPropertyMappingProvider`.
 - **IPN is server-side.** After creating a part, always re-fetch from InvenTree to get the assigned IPN. Never assume or generate the IPN locally.
 - **InvenTree-only BOM lines are read-only.** The add-in must never modify or delete them.
-- **No comments describing what the code does.** Only explain non-obvious *why* decisions. XML doc comments on public APIs are welcome.
+- **XML doc comments on public APIs are welcome.** Other comments follow `/workflow:coding-standards` `## Implementation`.
 - **`ConfigureAwait(false)` on all HTTP awaits; `RunOnUiThread` for UI updates.** In ViewModels, await HTTP calls with `.ConfigureAwait(false)` so they run on the thread pool. Then wrap all property sets and status updates in `RunOnUiThread(...)` to marshal back to the STA thread. Do not use `ConfigureAwait(true)` as a substitute for `RunOnUiThread`. `RunOnUiThread` is a managed-thread-id check, never a `SynchronizationContext` comparison — copy `SettingsViewModel`'s implementation; see ADR 0002.
 - **`async void` only on event handlers.** Every other async method returns `Task`. An unhandled throw in `async void` has no caller to catch it and crashes the SolidWorks host process.
 - **Catch at the event-handler boundary and surface errors in a dialog.** Event handlers catch exceptions and show `MessageDialog` owned by the SolidWorks window handle (`SolidWorksWindowHandle.Get()`) or the add-in window that spawned the action. An error that only reaches Task Pane status text can pass unnoticed.
@@ -171,48 +136,14 @@ GUI changes follow the add-in's documented visual vocabulary in [design-language
 - New properties using `PropertyChanged?.Invoke(...)` directly instead of the `Set<T>` helper.
 - Data-bound `ObservableCollection` updated with `Clear()` + multiple `Add()` instead of in-place updates or a single `Reset` — risks re-entrant WPF layout crashes during host repaint callbacks.
 - Domain terminology violations: `Load` instead of `Fetch`, `sync` instead of `Apply`/`Push`, `part number` instead of `IPN`.
-- Shallow modules where the interface is nearly as complex as the implementation (pass-throughs, thin wrappers).
-- Missing locality: business logic or state duplicated across callers instead of living in a deep module.
-- Hypothetical seams: a new cross-layer dependency with an interface but no `Stub*` test adapter.
-- Tests that bypass the seam and exercise internal helpers rather than the module's public interface.
-- Test literals that retype fixture data instead of deriving from it (`"42"` where the premise is `FetchedPart.Pk`) — green tests over a dead boundary.
 - Test code that references SolidWorks interop types or otherwise cannot run on a machine without SolidWorks installed.
 - Live-window tests missing the `HiddenTestWindow` off-screen guard.
-- New modules or seams introduced before the code shows a real need for them (YAGNI / over-engineering).
 - Hardcoded color, font, or spacing literals in XAML instead of `DesignTokens.xaml` resources.
 - A new visual pattern invented where a `design-language.md` pattern exists — cards, section headers, status bars, action rows — without being flagged in the PR.
 - `BrushStatus*` colors used for decoration rather than severity, or more than one `PrimaryButtonStyle` button in a dialog.
 
 ---
 
-## Review findings
+## Review: Standards axis
 
-A finding is an opinion until checked against the code. Work every finding from `/code-review` through these steps:
-
-1. **Verify it.** Read the code it anchors to. A finding that is factually wrong or contradicts the spec is dismissed, with the reason recorded.
-2. **Fix it in this PR**, design smells included. After each fix, re-run the agent verification command and re-review the changed areas.
-3. **Leave it unfixed only for one of four reasons**, each recorded in the PR's review table (`pr-conventions.md` `## PR body`):
-   - the fix breaks a stronger rule → **standing note** (below);
-   - it is real but outside the PR's scope → **filed issue**, with its number;
-   - the fix changes behaviour the user has not decided → **behaviour question** to the user, batched per `workflow.md` `## Stops`;
-   - it is a matter of taste → **nit** (below).
-4. **Re-review until a pass comes back clean.** A pass is one round of fixes followed by a re-review of the changed areas. A pass is clean when it leaves nothing to fix: each finding is dismissed at step 1 or left unfixed for a step 3 reason. Four passes is the backstop. When the fourth still finds something to fix, the trouble is the design: stop patching, rethink that part, record why in the PR's design note, and tell the user at the next stop. The redesign is reviewed from pass one; if it reaches the backstop too, rule on what remains using step 3.
-
-**Done when:** the latest review left nothing to fix, or the backstop ruled on what remained; every finding is fixed, dismissed with a reason, or unfixed for one of the four reasons, and the review table lists each one.
-
-### Calibrating smells
-
-These sharpen the smell baseline `/code-review` applies:
-
-- **Duplicated Code** is a finding when the repeated thing is a *decision* two sites must keep identical: a predicate, status mapping, default, or tuple. *Mandated scaffolding* is not a finding: test-arrange boilerplate, per-element XAML attribute conventions, stub literals, a `Stub*` re-encoding its seam contract. A file-wide idiom the diff merely joins is out of scope.
-- **Mysterious Name** skips spec-verbatim names: an identifier or string dictated by ticket text or an ADR. A name that contradicts its behaviour is a Spec-axis finding.
-- Every finding anchors to a `file:line` or hunk header.
-- A finding with more than one possible fix names the preferred one: the smallest-interface fix.
-
-## Standing notes
-
-A finding deliberately not taken — because the fix would violate a stronger rule (e.g. widening an approved seam fails YAGNI) — is a **standing note**: recorded as a *why* comment at its anchor in the code, with a revisit condition (`revisit if <trigger>`), and listed in the PR's review table. Later review passes confirm it stands and never re-flag it as work; a pass re-opens it only when the revisit condition is met. Without the note, a later review "fixes" approved design against its own ruling.
-
-## Nits
-
-A nit is a verified finding that is a matter of taste: the wording of an accurate comment, an already-honest local name, or the order of members or usings. User-visible text is never a nit, and neither is a finding backed by a documented rule (this file, `design-language.md`, an ADR, the ticket) or by a smell that survives step 1. The agent records each nit in the PR's review table with a one-line reason; the user sees the table at the merge stop and can overrule it. Later review passes leave a recorded nit settled.
+Addition to `/workflow:coding-standards` `## Review: Standards axis`: required scaffolding here includes per-element XAML attribute conventions and a `Stub*` re-encoding its seam contract.
