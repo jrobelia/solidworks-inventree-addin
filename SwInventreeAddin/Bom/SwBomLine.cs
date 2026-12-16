@@ -57,9 +57,12 @@ namespace SwInventreeAddin.Bom
         /// number of at least 1. A blank Length cell, or one with no digits (a "-"
         /// placeholder), leaves the row plain and Qty is the quantity. Cells that fail
         /// these rules land in <see cref="UnparsedQuantity"/> or <see cref="UnparsedAmount"/>.
-        /// Both cells read in the current culture, as SolidWorks formats them.
+        /// Both cells read in the current culture, as SolidWorks formats them. A Length
+        /// with no unit mark gets <paramref name="lengthUnit"/>, the SolidWorks document's
+        /// length unit, so InvenTree can convert it to the stock part's units; null leaves
+        /// it bare, read in the part's own units.
         /// </summary>
-        public void ReadQuantityCells(string qtyText, string? lengthText)
+        public void ReadQuantityCells(string qtyText, string? lengthText, string? lengthUnit = null)
         {
             qtyText = (qtyText ?? string.Empty).Trim();
             lengthText = lengthText?.Trim() ?? string.Empty;
@@ -74,7 +77,7 @@ namespace SwInventreeAddin.Bom
                 return;
             }
 
-            if (!BomQuantity.TryNormalizeAmount(lengthText, CultureInfo.CurrentCulture, out var amount))
+            if (!BomQuantity.TryNormalizeAmount(lengthText, CultureInfo.CurrentCulture, lengthUnit, out var amount))
             {
                 UnparsedAmount = lengthText;
                 return;

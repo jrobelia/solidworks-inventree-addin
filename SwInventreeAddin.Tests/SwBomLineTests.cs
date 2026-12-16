@@ -7,10 +7,10 @@ namespace SwInventreeAddin.Tests
     [SetCulture("en-US")]
     public class SwBomLineTests
     {
-        private static SwBomLine ReadRow(string qty, string? length)
+        private static SwBomLine ReadRow(string qty, string? length, string? lengthUnit = null)
         {
             var line = new SwBomLine();
-            line.ReadQuantityCells(qty, length);
+            line.ReadQuantityCells(qty, length, lengthUnit);
             return line;
         }
 
@@ -88,6 +88,27 @@ namespace SwInventreeAddin.Tests
         {
             var line = ReadRow("lots", null);
             Assert.That(line.UnparsedQuantity, Is.EqualTo("lots"));
+        }
+
+        [Test]
+        public void ReadQuantityCells_BareLengthWithDocumentUnit_AddsTheUnit()
+        {
+            var line = ReadRow("2", "155.51", lengthUnit: "mm");
+            Assert.That(line.Amount, Is.EqualTo("155.51 mm"));
+        }
+
+        [Test]
+        public void ReadQuantityCells_LengthWithItsOwnUnit_KeepsItsUnit()
+        {
+            var line = ReadRow("2", "6 in", lengthUnit: "mm");
+            Assert.That(line.Amount, Is.EqualTo("6 in"));
+        }
+
+        [Test]
+        public void ReadQuantityCells_BareLengthWithNoDocumentUnit_StaysBare()
+        {
+            var line = ReadRow("2", "155.51", lengthUnit: null);
+            Assert.That(line.Amount, Is.EqualTo("155.51"));
         }
     }
 }

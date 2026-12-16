@@ -145,12 +145,14 @@ namespace SwInventreeAddin.Bom
         /// <summary>
         /// Reads <paramref name="text"/> as an amount in <paramref name="culture"/> and
         /// returns it normalised: an invariant-culture number plus the unit, the form
-        /// <see cref="SwBomLine.Amount"/> holds and a Push sends.
+        /// <see cref="SwBomLine.Amount"/> holds and a Push sends. A text with no unit
+        /// takes <paramref name="defaultUnit"/> when one is given.
         /// </summary>
-        internal static bool TryNormalizeAmount(string? text, IFormatProvider culture, out string normalized)
+        internal static bool TryNormalizeAmount(string? text, IFormatProvider culture, string? defaultUnit, out string normalized)
         {
             normalized = string.Empty;
             if (!TryParseAmount(text, culture, out var value, out var unit)) return false;
+            if (unit.Length == 0 && !string.IsNullOrWhiteSpace(defaultUnit)) unit = defaultUnit!.Trim();
             normalized = FormatAmount(value, unit);
             return true;
         }
