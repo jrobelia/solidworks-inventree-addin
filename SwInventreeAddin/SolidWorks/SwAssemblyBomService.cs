@@ -77,17 +77,16 @@ namespace SwInventreeAddin.SolidWorks
                         var model = comp.GetModelDoc2() as IModelDoc2;
                         if (model != null)
                         {
-                            var mgr = (ICustomPropertyManager)model.Extension.CustomPropertyManager[""];
                             if (!string.IsNullOrEmpty(mapping.PkProperty))
                             {
-                                mgr.Get4(mapping.PkProperty!, false, out _, out var resolved);
+                                var resolved = ReadComponentProperty(model, comp.ReferencedConfiguration, mapping.PkProperty!);
                                 if (int.TryParse(resolved, out var pk) && pk > 0)
                                     line.SubPartPk = pk;
                             }
                             if (!string.IsNullOrEmpty(mapping.RevisionProperty))
                             {
-                                mgr.Get4(mapping.RevisionProperty!, false, out _, out var resolvedRevision);
-                                line.Revision = (resolvedRevision ?? string.Empty).Trim();
+                                line.Revision = ReadComponentProperty(
+                                    model, comp.ReferencedConfiguration, mapping.RevisionProperty!).Trim();
                             }
                         }
                         else
@@ -109,6 +108,26 @@ namespace SwInventreeAddin.SolidWorks
                 lines.Add(line);
             }
             return lines;
+        }
+
+        // The table cells (IPN, Qty, Length) already show the row's configuration
+        // values, so the properties read here follow the same rule SolidWorks uses:
+        // the configuration's own value when it has one, else the file's.
+        private static string ReadComponentProperty(IModelDoc2 model, string? configuration, string name)
+        {
+            var extension = model.Extension;
+            if (extension == null) return string.Empty;
+            if (!string.IsNullOrEmpty(configuration)
+                && extension.CustomPropertyManager[configuration] is ICustomPropertyManager configMgr)
+            {
+                configMgr.Get4(name, false, out _, out var configValue);
+                if (!string.IsNullOrWhiteSpace(configValue))
+                    return configValue;
+            }
+            if (!(extension.CustomPropertyManager[""] is ICustomPropertyManager fileMgr))
+                return string.Empty;
+            fileMgr.Get4(name, false, out _, out var fileValue);
+            return fileValue ?? string.Empty;
         }
 
         // LENGTH cells show a number in the document's length unit with no unit mark.
