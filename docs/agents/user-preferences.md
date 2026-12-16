@@ -1,4 +1,5 @@
-# User Preferences
+# Writing to the user
 
-- Use concise language when communicating with the user.
-- The user is a domain expert, not a coding expert. Frame questions and suggestions in domain terms (InvenTree, SolidWorks, IPN, BOM, Part Sync), not in code terms.
+Extends `/workflow:core` `## Who decides`.
+
+Draw examples from software, not mechanics: the user knows mechanics and is here to learn software.
