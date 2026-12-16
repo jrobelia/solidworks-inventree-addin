@@ -18,10 +18,10 @@ Ignore the `Assembly` version in the registry — it is the version that was reg
 
 Per ADR-0007, registration is one-time per DLL path. Rebuilding in place is covered.
 
-If the `CodeBase` value from step 1 already points to the QA worktree's `SwInventreeAddin\bin\Debug\net48\SwInventreeAddin.dll`, re-registration is unnecessary — do not ask the user and do not re-register.
+If step 1's `CodeBase` is correct, skip to step 3.
 
 Re-register only when:
-- The `CodeBase` path is wrong or the DLL path has changed,
+- The `CodeBase` path is wrong,
 - The add-in fails to load in SolidWorks,
 - The user explicitly asks to re-register.
 
@@ -60,6 +60,8 @@ dotnet build "Solidworks Inventree Add-In.sln" --disable-build-servers
 ```
 
 If the build fails, stop and ask the user to fix the branch before QA.
+
+If step 2 found re-registration needed, the user runs it now (step 2), then continue.
 
 ## 5. Run unit tests
 
