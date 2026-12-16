@@ -1,4 +1,5 @@
-$desc = git describe --tags --always 2>$null
+# Release tags only: other tags (e.g. devin-skills-archive) carry no version and gave 0.0.0.0 (#423).
+$desc = git describe --tags --match "v*" --always 2>$null
 if ([string]::IsNullOrEmpty($desc)) { $desc = 'unknown' }
 
 if ($desc -match '^v?(\d+)\.(\d+)\.(\d+)(?:-(\d+))?') {
