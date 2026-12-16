@@ -1,5 +1,7 @@
 # Copilot Instructions — SolidWorks InvenTree Add-In
 
+Home: OpenRespirator (SolidWorks).
+
 ## What This Project Is
 
 A C# WPF add-in for SolidWorks that bridges SolidWorks parts/assemblies with an InvenTree
