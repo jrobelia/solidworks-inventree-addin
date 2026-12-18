@@ -49,6 +49,12 @@ namespace SwInventreeAddin.Tests.Stubs
             return PropertyMappingProvider.Classify(Config, ResolvedFilePath, Source);
         }
 
+        /// <summary>Models a mapping file that cannot be read: <see cref="PeekConfig"/> returns null.</summary>
+        public bool PeekUnreadable { get; set; }
+
+        /// <summary>Mirrors production: the stored config (null when unreadable), no event, no health evaluation.</summary>
+        public PropertyMappingConfig? PeekConfig() => PeekUnreadable ? null : Config.Clone();
+
         public MappingResult ValidateMapping(PropertyMappingConfig config)
             => PropertyMappingProvider.Classify(config, ResolvedFilePath, Source);
 

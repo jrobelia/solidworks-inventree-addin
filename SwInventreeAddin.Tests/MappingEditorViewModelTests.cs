@@ -171,6 +171,45 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void Constructor_OlderFileWithoutNoteTitle_NoteTitleBlankWithDefaultPlaceholder()
+        {
+            var provider = new StubPropertyMappingProvider
+            {
+                Config = new PropertyMappingConfig { SchemaVersion = PropertyMappingConfig.CurrentSchemaVersion }
+            };
+
+            var vm = CreateVm(provider);
+
+            Assert.That((vm.NoteTitle, vm.NoteTitlePlaceholder),
+                Is.EqualTo((string.Empty, PropertyMappingConfig.DefaultNoteTitle)));
+        }
+
+        [Test]
+        public void Save_NoteTitle_PersistsToProvider()
+        {
+            var provider = new StubPropertyMappingProvider { Config = PropertyMappingConfig.WithDefaults() };
+            var vm = CreateVm(provider);
+            vm.NoteTitle = "Notiz SW";
+
+            vm.Save();
+
+            Assert.That(provider.LastSaved!.NoteTitle, Is.EqualTo("Notiz SW"));
+        }
+
+        [Test]
+        public void Save_NoteTitleTooLong_SetsErrorMessageAndDoesNotSave()
+        {
+            var provider = new StubPropertyMappingProvider { Config = PropertyMappingConfig.WithDefaults() };
+            var vm = CreateVm(provider);
+            vm.NoteTitle = new string('x', PropertyMappingConfig.MaxNoteTitleLength + 1);
+
+            var saved = vm.Save();
+
+            Assert.That((saved, vm.ErrorMessage),
+                Is.EqualTo((false, $"Note title must be {PropertyMappingConfig.MaxNoteTitleLength} characters or fewer.")));
+        }
+
+        [Test]
         public void Save_ValidationFailure_SetsErrorMessageAndKeepsDraft()
         {
             var provider = new StubPropertyMappingProvider

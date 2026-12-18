@@ -2515,6 +2515,9 @@ namespace SwInventreeAddin.Tests
         public Task UpdatePartNotesAsync(int pk, string notes)
             => Task.CompletedTask;
 
+        public Task<string> GetPartNotesAsync(int pk)
+            => throw new System.Net.Http.HttpRequestException("simulated network error");
+
         public Task UpdatePartDescriptionAsync(int pk, string description)
             => Task.CompletedTask;
 
@@ -2679,6 +2682,28 @@ namespace SwInventreeAddin.Tests
 
             _pair = VmFactory.Create(_client, _propertyService, createPartValidator: _createPartValidator);
             _vm = _pair.ViewModel;
+        }
+
+        // ── NotesMatch ─────────────────────────────────────────────────────────
+
+        [Test]
+        public async Task NotesMatch_WhenOnlyLineEndingsAndTrailingSpacesDiffer_IsTrue()
+        {
+            _client.PartToReturn!.Notes = "Line one\nLine two";
+            _propertyService.Seed("Notes", "Line one  \r\nLine two");
+            await _vm.FetchPartAsync();
+
+            Assert.That(_vm.NotesMatch, Is.True);
+        }
+
+        [Test]
+        public async Task NotesMatch_WhenLineTextDiffers_IsFalse()
+        {
+            _client.PartToReturn!.Notes = "Line one\nLine two";
+            _propertyService.Seed("Notes", "Line one\r\nLine 2");
+            await _vm.FetchPartAsync();
+
+            Assert.That(_vm.NotesMatch, Is.False);
         }
 
         // ── RevisionMatch ──────────────────────────────────────────────────────

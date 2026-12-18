@@ -329,6 +329,33 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task FetchAsync_Ipn_ReadsNotesThroughGetPartNotes()
+        {
+            _client.PartToReturn = new InventreePart { Pk = SamplePart.Pk, Ipn = SamplePart.Ipn, Revision = SamplePart.Revision };
+            _client.NotesByPkToReturn[SamplePart.Pk] = "from the SW Note";
+            SeedIpnDocument();
+            _coordinator.UpdateDocument();
+
+            await _coordinator.FetchAsync(SamplePart.Ipn);
+
+            Assert.That(_coordinator.FetchedPart!.Notes, Is.EqualTo("from the SW Note"));
+        }
+
+        [Test]
+        public async Task FetchAsync_Ipn_NotesReadFails_ReturnsFailed()
+        {
+            _client.PartToReturn = SamplePart;
+            _client.ThrowOnGetPartNotes = new HttpRequestException("notes boom");
+            SeedIpnDocument();
+            _coordinator.UpdateDocument();
+
+            var result = await _coordinator.FetchAsync(SamplePart.Ipn);
+
+            Assert.That(result.Outcome, Is.EqualTo(PartSyncOutcome.Failed));
+            Assert.That(result.Diagnostic, Does.Contain("notes boom"));
+        }
+
+        [Test]
         public async Task FetchAsync_Ipn_TransportError_SurfacesInnermostCause()
         {
             // #354: the transport envelope's generic text must not reach the
@@ -386,6 +413,33 @@ namespace SwInventreeAddin.Tests
             Assert.That(result.Outcome, Is.EqualTo(PartSyncOutcome.Success));
             Assert.That(_client.LastGetPartByPkPk, Is.EqualTo(SamplePart.Pk));
             Assert.That(_coordinator.FetchedPart!.Pk, Is.EqualTo(SamplePart.Pk));
+        }
+
+        [Test]
+        public async Task FetchAsync_StampedPk_ReadsNotesThroughGetPartNotes()
+        {
+            _client.PartByPkToReturn = new InventreePart { Pk = SamplePart.Pk, Ipn = SamplePart.Ipn, Revision = SamplePart.Revision };
+            _client.NotesByPkToReturn[SamplePart.Pk] = "from the SW Note";
+            SeedPkDocument();
+            _coordinator.UpdateDocument();
+
+            await _coordinator.FetchAsync(string.Empty);
+
+            Assert.That(_coordinator.FetchedPart!.Notes, Is.EqualTo("from the SW Note"));
+        }
+
+        [Test]
+        public async Task FetchAsync_StampedPk_NotesReadFails_ReturnsFailed()
+        {
+            _client.PartByPkToReturn = SamplePart;
+            _client.ThrowOnGetPartNotes = new HttpRequestException("notes boom");
+            SeedPkDocument();
+            _coordinator.UpdateDocument();
+
+            var result = await _coordinator.FetchAsync(string.Empty);
+
+            Assert.That(result.Outcome, Is.EqualTo(PartSyncOutcome.Failed));
+            Assert.That(result.Diagnostic, Does.Contain("notes boom"));
         }
 
         [Test]
@@ -483,6 +537,23 @@ namespace SwInventreeAddin.Tests
         }
 
         // ── Fetch — duplicate IPN ────────────────────────────────────────────
+
+        [Test]
+        public async Task FetchAsync_DuplicateIpn_CandidatesCarryNotes()
+        {
+            _client.PartsByIpnToReturn = new System.Collections.Generic.List<InventreePart>
+            {
+                new InventreePart { Pk = 11, Ipn = "PART-001", Revision = "B" },
+                new InventreePart { Pk = 12, Ipn = "PART-001", Revision = "A" },
+            };
+            _client.NotesByPkToReturn[11] = "notes of 11";
+            SeedIpnDocument("PART-001", "B");
+            _coordinator.UpdateDocument();
+
+            var result = await _coordinator.FetchAsync("PART-001");
+
+            Assert.That(result.MatchedCandidate!.Notes, Is.EqualTo("notes of 11"));
+        }
 
         [Test]
         public async Task FetchAsync_DuplicateIpn_OneRevisionMatch_ReturnsConfirmation()
