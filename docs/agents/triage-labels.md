@@ -20,17 +20,6 @@ Edit the right-hand column to match whatever vocabulary you actually use.
 | ------------- | -------------------------------------------------- |
 | `qa-verified` | Issue has been verified by QA / human testing      |
 
-## Blocked issues
+## Category roles
 
-Blocking is a native GitHub issue dependency, not a label. A blocked issue shows an inline "Blocked" chip in the issue list and a "Blocked by" section in its sidebar.
-
-```bash
-# Mark <issue> blocked by <blocker-number>
-gh api repos/{owner}/{repo}/issues/<issue>/dependencies/blocked_by \
-  -X POST -F issue_id=$(gh api repos/{owner}/{repo}/issues/<blocker-number> --jq .id)
-
-# List an issue's blockers
-gh api repos/{owner}/{repo}/issues/<issue>/dependencies/blocked_by
-```
-
-Note: `issue_id` in the POST body is the issue's database ID, not its number — fetch it first as shown. Keep the body's `## Blocked by` section in sync; it records the history (which blockers landed, which are still open) that the chip doesn't show.
+Category roles are issue types, not labels: `bug` → **Bug**, `enhancement` → **Feature**, and **Task** for work that is neither (docs, upkeep). Tickets and specs get **Feature** unless they fix a bug. Set it with `gh issue edit <n> --type Feature`, or on gh older than 2.94 `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f type=Feature`.
