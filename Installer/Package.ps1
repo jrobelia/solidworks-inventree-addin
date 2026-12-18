@@ -4,8 +4,9 @@
 
 $repoRoot   = Split-Path $PSScriptRoot -Parent
 
-# Derive version from git -- falls back to commit hash if no tags exist
-$version    = & git -C $repoRoot describe --tags --always 2>$null
+# Derive version from git -- falls back to commit hash if no tags exist.
+# Release tags only, as in SwInventreeAddin/SetGitVersion.ps1 (#423).
+$version    = & git -C $repoRoot describe --tags --match "v*" --always 2>$null
 if (-not $version) { $version = "unknown" }
 
 Write-Host "Building add-in..." -ForegroundColor Cyan
