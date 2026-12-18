@@ -1072,5 +1072,167 @@ namespace SwInventreeAddin.Tests
                 logger.Entries.Any(e => e.Level == "Error" && e.Message.Contains("A")),
                 Is.True, "a failed BOM line produces an error entry naming it");
         }
+
+        // ── Cut-length lines (#393) ───────────────────────────────────────────
+
+        private static SwBomLine CutRow(int pk, int pieces, string amount) =>
+            new SwBomLine { Ipn = "STOCK", SubPartPk = pk, Quantity = pieces, Amount = amount };
+
+        private static InventreeBomLine CutServerLine(int linePk, int subPartPk, int pieces, string rawAmount) =>
+            new InventreeBomLine
+            {
+                Pk = linePk,
+                SubPartPk = subPartPk,
+                SubPartIpn = "STOCK",
+                PieceCount = pieces,
+                RawAmount = rawAmount,
+            };
+
+        [Test]
+        public async Task SwQty_CutLengthRow_ShowsPiecesTimesAmount()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 4, "600 mm"));
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].SwQty, Is.EqualTo("4 \u00d7 600 mm"));
+        }
+
+        [Test]
+        public async Task ItQty_CutLengthServerLine_ShowsPiecesTimesAmount()
+        {
+            _client.BomLinesToReturn = new List<InventreeBomLine> { CutServerLine(100, 10, 4, "600mm") };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].ItQty, Is.EqualTo("4 \u00d7 600mm"));
+        }
+
+        [Test]
+        public async Task ItQty_PlainServerLineBesideCutLengthRow_ShowsOnePiece()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 1, "600"));
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { Pk = 100, SubPartPk = 10, SubPartIpn = "STOCK", Quantity = 600, Reference = "R" } };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].ItQty, Is.EqualTo("1 \u00d7 600"));
+        }
+
+        [Test]
+        public async Task QtyConflict_PieceCountDiffers_IsTrue()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 4, "600"));
+            _client.BomLinesToReturn = new List<InventreeBomLine> { CutServerLine(100, 10, 3, "600") };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].QtyConflict, Is.True);
+        }
+
+        [Test]
+        public async Task QtyConflict_SameQuantityWrittenDifferently_IsFalse()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "STOCK", SubPartPk = 10, Quantity = 4, Amount = "600 mm", Reference = "R1" });
+            _client.BomLinesToReturn = new List<InventreeBomLine> { CutServerLine(100, 10, 4, "600mm") };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].QtyConflict, Is.False);
+        }
+
+        [Test]
+        public async Task PushAsync_NewCutLengthRow_CreatesLineWithPiecesAndAmount()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 2, "155.51"));
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            var created = _client.CreatedBomLines[0];
+            Assert.That((created.PieceCount, created.RawAmount), Is.EqualTo((2, "155.51")));
+        }
+
+        [Test]
+        public async Task PushAsync_ConflictCutLengthRow_UpdatesWithPiecesAndAmount()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 4, "600"));
+            _client.BomLinesToReturn = new List<InventreeBomLine> { CutServerLine(100, 10, 3, "600") };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            var pushed = _client.UpdatedBomLines[0].Qty;
+            Assert.That((pushed.PieceCount, pushed.RawAmount), Is.EqualTo((4, "600")));
+        }
+
+        [Test]
+        public async Task PushAsync_NewCutLengthRowWithoutServerRefresh_ShowsThePushedQuantity()
+        {
+            _bomService.LinesToReturn.Add(CutRow(10, 2, "155.51"));
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            Assert.That(vm.Lines[0].ItQty, Is.EqualTo("2 \u00d7 155.51"));
+        }
+
+        [Test]
+        public async Task GuidanceText_UnreadableLengthCell_AsksToFixTheLength()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "STOCK", SubPartPk = 10, Quantity = 2, UnparsedAmount = "155.51 (approx)" });
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].GuidanceText, Does.StartWith("Length could not be parsed"));
+        }
+
+        [Test]
+        public async Task PushAsync_CutLengthRowFails_StatusNamesTheRowByItsQuantity()
+        {
+            var row = CutRow(10, 2, "155.51");
+            _bomService.LinesToReturn.Add(row);
+            _client.ThrowOnCreateBom = true;
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            Assert.That(vm.StatusText, Does.Contain($"{row.Ipn} {BomQuantity.FromSw(row).Display()} ("));
+        }
+
+        [Test]
+        public async Task GuidanceText_AmbiguousIpnRowWithUnreadableLength_AsksToResolveTheIpnFirst()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "DUP", Quantity = 1, UnparsedAmount = "155.51 (approx)" });
+            _client.PartsByIpnToReturn = new List<InventreePart>
+            {
+                new InventreePart { Pk = 1, Ipn = "DUP" },
+                new InventreePart { Pk = 2, Ipn = "DUP" },
+            };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.Lines[0].GuidanceText, Does.StartWith("IPN matches multiple InvenTree parts"));
+        }
     }
 }

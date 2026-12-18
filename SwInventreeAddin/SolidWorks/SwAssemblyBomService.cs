@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swconst;
 using SwInventreeAddin.Bom;
 using SwInventreeAddin.Config;
 using SwInventreeAddin.Logging;
@@ -45,6 +46,8 @@ namespace SwInventreeAddin.SolidWorks
             int colQty = FindColumn(table, mapping.BomColumnQty);
             int colReference = FindColumn(table, mapping.BomColumnReference);
             int colNote = FindColumn(table, mapping.BomColumnNote);
+            int colLength = FindColumn(table, mapping.BomColumnLength);
+            string? lengthUnit = colLength >= 0 ? ActiveDocumentLengthUnit() : null;
 
             var lines = new List<SwBomLine>();
             for (int row = 1; row < rowCount; row++)
@@ -57,13 +60,10 @@ namespace SwInventreeAddin.SolidWorks
                 };
 
                 if (colQty >= 0)
-                {
-                    var qtyText = (table.Text2[row, colQty, false] ?? "").Trim();
-                    if (decimal.TryParse(qtyText, out var qty))
-                        line.Quantity = qty;
-                    else
-                        line.UnparsedQuantity = qtyText;   // malformed/blank — diff must flag Ambiguous, never push 0
-                }
+                    line.ReadQuantityCells(
+                        table.Text2[row, colQty, false] ?? "",
+                        colLength >= 0 ? table.Text2[row, colLength, false] : null,
+                        lengthUnit);
 
                 bool revisionExpected = !string.IsNullOrEmpty(mapping.RevisionProperty);
                 try
@@ -77,17 +77,16 @@ namespace SwInventreeAddin.SolidWorks
                         var model = comp.GetModelDoc2() as IModelDoc2;
                         if (model != null)
                         {
-                            var mgr = (ICustomPropertyManager)model.Extension.CustomPropertyManager[""];
                             if (!string.IsNullOrEmpty(mapping.PkProperty))
                             {
-                                mgr.Get4(mapping.PkProperty!, false, out _, out var resolved);
+                                var resolved = ReadComponentProperty(model, comp.ReferencedConfiguration, mapping.PkProperty!);
                                 if (int.TryParse(resolved, out var pk) && pk > 0)
                                     line.SubPartPk = pk;
                             }
                             if (!string.IsNullOrEmpty(mapping.RevisionProperty))
                             {
-                                mgr.Get4(mapping.RevisionProperty!, false, out _, out var resolvedRevision);
-                                line.Revision = (resolvedRevision ?? string.Empty).Trim();
+                                line.Revision = ReadComponentProperty(
+                                    model, comp.ReferencedConfiguration, mapping.RevisionProperty!).Trim();
                             }
                         }
                         else
@@ -109,6 +108,60 @@ namespace SwInventreeAddin.SolidWorks
                 lines.Add(line);
             }
             return lines;
+        }
+
+        // The table cells (IPN, Qty, Length) already show the row's configuration
+        // values, so the properties read here follow the same rule SolidWorks uses:
+        // the configuration's own value when it has one, else the file's.
+        private static string ReadComponentProperty(IModelDoc2 model, string? configuration, string name)
+        {
+            var extension = model.Extension;
+            if (extension == null) return string.Empty;
+            if (!string.IsNullOrEmpty(configuration)
+                && extension.CustomPropertyManager[configuration] is ICustomPropertyManager configMgr)
+            {
+                configMgr.Get4(name, false, out _, out var configValue);
+                if (!string.IsNullOrWhiteSpace(configValue))
+                    return configValue;
+            }
+            if (!(extension.CustomPropertyManager[""] is ICustomPropertyManager fileMgr))
+                return string.Empty;
+            fileMgr.Get4(name, false, out _, out var fileValue);
+            return fileValue ?? string.Empty;
+        }
+
+        // LENGTH cells show a number in the document's length unit with no unit mark.
+        // Naming that unit lets InvenTree convert it to the stock part's units instead
+        // of reading the number in whatever unit the part happens to use. Feet-inches
+        // cells carry their own marks, so they get none.
+        private string? ActiveDocumentLengthUnit()
+        {
+            try
+            {
+                var doc = _swApp.IActiveDoc2 as IModelDoc2;
+                var extension = doc?.Extension;
+                if (extension == null) return null;
+                var unit = (swLengthUnit_e)extension.GetUserPreferenceInteger(
+                    (int)swUserPreferenceIntegerValue_e.swUnitsLinear,
+                    (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified);
+                switch (unit)
+                {
+                    case swLengthUnit_e.swMM: return "mm";
+                    case swLengthUnit_e.swCM: return "cm";
+                    case swLengthUnit_e.swMETER: return "m";
+                    case swLengthUnit_e.swINCHES: return "inch";
+                    case swLengthUnit_e.swFEET: return "ft";
+                    case swLengthUnit_e.swMICRON: return "um";
+                    case swLengthUnit_e.swNANOMETER: return "nm";
+                    case swLengthUnit_e.swMIL: return "mil";
+                    default: return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("GetBomLines: COM error reading the document length unit.", ex);
+                return null;
+            }
         }
 
         private IFeature? FindBomFeature(string keyword)

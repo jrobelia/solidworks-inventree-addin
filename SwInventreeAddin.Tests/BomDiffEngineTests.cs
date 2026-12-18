@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SwInventreeAddin.Bom;
 using SwInventreeAddin.InvenTree;
@@ -437,6 +438,173 @@ namespace SwInventreeAddin.Tests
 
             Assert.That(result.Count, Is.EqualTo(1));
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
+        }
+
+        // ── Cut-length lines (#393) ───────────────────────────────────────────
+
+        private static SwBomLine CutSwLine(int pk, int pieces, string amount) =>
+            new SwBomLine { Ipn = "STOCK", SubPartPk = pk, Quantity = pieces, Amount = amount };
+
+        private static InventreeBomLine CutItLine(int linePk, int subPartPk, int pieces, string rawAmount) =>
+            new InventreeBomLine
+            {
+                Pk = linePk,
+                SubPartPk = subPartPk,
+                SubPartIpn = "STOCK",
+                PieceCount = pieces,
+                RawAmount = rawAmount,
+            };
+
+        [Test]
+        public void Diff_CutLengthSamePiecesAndAmount_IsMatch()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 4, "600 mm") },
+                new[] { CutItLine(100, 10, 4, "600mm") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
+        }
+
+        [Test]
+        public void Diff_CutLengthPieceCountDiffers_IsConflict()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 4, "600") },
+                new[] { CutItLine(100, 10, 3, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Conflict));
+        }
+
+        [Test]
+        public void Diff_CutLengthOneLineEachSideLengthDiffers_IsConflict()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 2, "650") },
+                new[] { CutItLine(100, 10, 2, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Conflict));
+        }
+
+        [Test]
+        public void Diff_TwoLengthsOfOnePart_PairsEachRowWithItsOwnLength()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 2, "600"), CutSwLine(10, 1, "300") },
+                new[] { CutItLine(101, 10, 1, "300"), CutItLine(100, 10, 2, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => (r.State, r.ItLine?.Pk)),
+                Is.EqualTo(new[] { (BomDiffState.Match, (int?)100), (BomDiffState.Match, (int?)101) }));
+        }
+
+        [Test]
+        public void Diff_TwoServerLinesForOnePartOneMatchesTheRow_OtherIsInvenTreeOnly()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("ABC", qty: 2, pk: 10) },
+                new[] { ItLine(10, qty: 5, ipn: "ABC"), new InventreeBomLine { Pk = 101, SubPartPk = 10, SubPartIpn = "ABC", Quantity = 2 } },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => r.State),
+                Is.EqualTo(new[] { BomDiffState.Match, BomDiffState.InvenTreeOnly }));
+        }
+
+        [Test]
+        public void Diff_NoAmountMatchAndSeveralServerLinesLeft_RowIsNewAndServerLinesStay()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 1, "700") },
+                new[] { CutItLine(100, 10, 1, "600"), CutItLine(101, 10, 1, "650") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => r.State),
+                Is.EqualTo(new[] { BomDiffState.New, BomDiffState.InvenTreeOnly, BomDiffState.InvenTreeOnly }));
+        }
+
+        [Test]
+        public void Diff_ServerPieceCountOneAgainstPlainRow_IsMatch()
+        {
+            var it = ItLine(10, qty: 2, ipn: "ABC");
+            it.PieceCount = 1;
+            it.RawAmount = "2";
+
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("ABC", qty: 2, pk: 10) }, new[] { it }, NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
+        }
+
+        [Test]
+        public void Diff_MixedTable_ComparesEachRowByItsOwnKind()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("ABC", qty: 3, pk: 20), CutSwLine(10, 2, "600") },
+                new[] { ItLine(20, qty: 3, ipn: "ABC"), CutItLine(100, 10, 2, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => r.State),
+                Is.EqualTo(new[] { BomDiffState.Match, BomDiffState.Match }));
+        }
+
+        [Test]
+        public void Diff_UnparsedQuantityWithSeveralServerLines_IsAmbiguousAndServerLinesStay()
+        {
+            var sw = CutSwLine(10, 0, "600");
+            sw.UnparsedQuantity = "2.5";
+
+            var result = BomDiffEngine.Diff(
+                new[] { sw },
+                new[] { CutItLine(100, 10, 1, "600"), CutItLine(101, 10, 1, "650") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => r.State),
+                Is.EqualTo(new[] { BomDiffState.Ambiguous, BomDiffState.InvenTreeOnly, BomDiffState.InvenTreeOnly }));
+        }
+
+        [Test]
+        public void Diff_SameLengthDifferentCounts_PairsTheExactQuantitiesFirst()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { CutSwLine(10, 2, "600"), CutSwLine(10, 4, "600") },
+                new[] { CutItLine(100, 10, 4, "600"), CutItLine(101, 10, 2, "600") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(
+                result.Select(r => (r.State, r.ItLine?.Pk)),
+                Is.EqualTo(new[] { (BomDiffState.Match, (int?)101), (BomDiffState.Match, (int?)100) }));
+        }
+
+        [Test]
+        public void Diff_UnreadableLengthCell_IsAmbiguous()
+        {
+            var sw = SwLine("STOCK", qty: 2, pk: 10);
+            sw.UnparsedAmount = "155.51 (approx)";
+
+            var result = BomDiffEngine.Diff(
+                new[] { sw }, new[] { CutItLine(100, 10, 2, "155.51") }, NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Ambiguous));
+        }
+
+        [Test]
+        public void Diff_PlainRowAgainstServerLineEnteredWithUnits_IsMatch()
+        {
+            var it = ItLine(10, qty: 0.5m, ipn: "ABC");
+            it.RawAmount = "500mm";
+            it.PieceCount = 1;
+
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("ABC", qty: 0.5m, pk: 10) }, new[] { it }, NoLookups, NoServerIpns);
+
+            Assert.That(result[0].State, Is.EqualTo(BomDiffState.Match));
         }
 
     }

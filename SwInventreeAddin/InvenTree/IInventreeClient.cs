@@ -32,13 +32,18 @@ namespace SwInventreeAddin.InvenTree
         /// Populates Validated and HasSubstitutes from the response.</summary>
         Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk);
 
-        /// <summary>Creates a new BOM line. Returns the server-assigned line PK.</summary>
-        Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, decimal quantity,
+        /// <summary>Creates a new BOM line. Returns the server-assigned line PK.
+        /// A cut-length <paramref name="quantity"/> writes <c>raw_amount</c> and <c>piece_count</c>
+        /// and throws <see cref="System.Net.Http.HttpRequestException"/> before writing anything
+        /// when the server is older than InvenTree 1.5.1, which would drop the piece count.</summary>
+        Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional);
 
         /// <summary>Updates Qty/Reference/Note/Consumable/Optional on an existing BOM line (PATCH).
-        /// Must NOT include the substitutes field in the request body.</summary>
-        Task UpdateBomLineAsync(int bomLinePk, decimal quantity,
+        /// Must NOT include the substitutes field in the request body. A plain
+        /// <paramref name="quantity"/> resets the piece count to 1; a cut-length one follows
+        /// the same rules as <see cref="CreateBomLineAsync"/>.</summary>
+        Task UpdateBomLineAsync(int bomLinePk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional);
 
         /// <summary>Returns ALL parts matching the given IPN. May return 0, 1, or many.
