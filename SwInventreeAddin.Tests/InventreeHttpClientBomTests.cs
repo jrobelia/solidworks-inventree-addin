@@ -149,6 +149,53 @@ namespace SwInventreeAddin.Tests
             Assert.That(lines.Count, Is.EqualTo(0));
         }
 
+        [Test]
+        public async Task GetBomAsync_RequestsSubstitutes()
+        {
+            // InvenTree API v433+ omits substitutes from the BOM list unless asked.
+            var stub = new RecordingStub(@"{ ""count"": 0, ""results"": [] }");
+
+            await CreateClient(stub).GetBomAsync(42);
+
+            Assert.That(stub.LastUri!.Query, Does.Contain("substitutes=true"));
+        }
+
+        [Test]
+        public void GetBomAsync_Forbidden_NamesMissingBomPermission()
+        {
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() => client.GetBomAsync(42));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+        }
+
+        [Test]
+        public void CreateBomLineAsync_Forbidden_NamesMissingBomPermission()
+        {
+            // A role can view BOMs yet lack add/change, so Push can fail on a BOM the add-in could read.
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.CreateBomLineAsync(42, 10, 1m, "", "", false, false));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+        }
+
+        [Test]
+        public void UpdateBomLineAsync_Forbidden_NamesMissingBomPermission()
+        {
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.UpdateBomLineAsync(5, 1m, "", "", false, false));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+        }
+
         // ── UpdateBomLineAsync ─────────────────────────────────────────────────
 
         [Test]
