@@ -19,3 +19,7 @@ Edit the right-hand column to match whatever vocabulary you actually use.
 | Label         | Meaning                                            |
 | ------------- | -------------------------------------------------- |
 | `qa-verified` | Issue has been verified by QA / human testing      |
+
+## Category roles
+
+Category roles are issue types, not labels: `bug` → **Bug**, `enhancement` → **Feature**, and **Task** for work that is neither (docs, upkeep). Tickets and specs get **Feature** unless they fix a bug. Set it with `gh issue edit <n> --type Feature`, or on gh older than 2.94 `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f type=Feature`.
