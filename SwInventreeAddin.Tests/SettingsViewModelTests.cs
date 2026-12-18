@@ -1887,8 +1887,13 @@ namespace SwInventreeAddin.Tests
             });
         }
 
-        [TestCase("2", StatusSeverity.Warning, true, "out of date")]     // NeedsUpgrade
-        [TestCase("99", StatusSeverity.Warning, false, "newer")]         // NewerSchema
+        private static readonly object[] MappingProjectionCases =
+        {
+            new object[] { "2", StatusSeverity.Warning, true, "out of date" },                       // NeedsUpgrade
+            new object[] { MappingSchemaVersions.Newer, StatusSeverity.Warning, false, "newer" },    // NewerSchema
+        };
+
+        [TestCaseSource(nameof(MappingProjectionCases))]
         public void MappingProjection_ProjectsHealthToSeverityAndEditability(
             string schemaVersion, StatusSeverity expectedSeverity,
             bool expectedEnabled, string expectedText)
@@ -2190,7 +2195,7 @@ namespace SwInventreeAddin.Tests
             {
                 SourceFilePath = "\\\\share\\map.json",
                 SourceFileExists = true,
-                Config = new PropertyMappingConfig { SchemaVersion = "99" },   // NewerSchema
+                Config = new PropertyMappingConfig { SchemaVersion = MappingSchemaVersions.Newer },   // NewerSchema
             });
             Assert.That(vm.EditMappingsEnabled, Is.False, "NewerSchema is not editable");
 

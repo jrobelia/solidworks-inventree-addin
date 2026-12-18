@@ -356,6 +356,17 @@ namespace SwInventreeAddin.Tests
             Assert.That(saved, Is.True);
             Assert.That(provider.LastSaved!.SchemaVersion, Is.EqualTo(PropertyMappingConfig.CurrentSchemaVersion));
             Assert.That(provider.LastSaved!.BomColumnLength, Is.EqualTo("Length"));
+        }
+
+        [Test]
+        public void Save_SchemaV3Mapping_MappingBecomesHealthy()
+        {
+            var provider = ValidProvider();
+            provider.Config.SchemaVersion = "3";
+            var vm = CreateVm(provider);
+
+            vm.Save();
+
             Assert.That(provider.GetMappingResult().Health, Is.EqualTo(MappingHealth.Healthy));
         }
 
