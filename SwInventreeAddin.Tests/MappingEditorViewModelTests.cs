@@ -75,6 +75,31 @@ namespace SwInventreeAddin.Tests
             Assert.That(vm.BomColumnNotePlaceholder, Is.EqualTo("Note, Notes"));
         }
 
+        [Test]
+        public void Constructor_LoadsBomColumnLength()
+        {
+            var provider = ValidProvider();
+            provider.Config.BomColumnLength = "Length, Cut Length";
+
+            var vm = CreateVm(provider);
+
+            Assert.That(vm.BomColumnLength, Is.EqualTo("Length, Cut Length"));
+        }
+
+        [Test]
+        public void Constructor_SchemaV3Mapping_LengthIsBlankWithDefaultPlaceholder()
+        {
+            // A version 3 file predates the Length alias: the editor shows the
+            // default as a placeholder and does not fill it in (ADR-0017).
+            var provider = ValidProvider();
+            provider.Config.SchemaVersion = "3";
+
+            var vm = CreateVm(provider);
+
+            Assert.That(vm.BomColumnLength, Is.EqualTo(string.Empty));
+            Assert.That(vm.BomColumnLengthPlaceholder, Is.EqualTo("Length"));
+        }
+
         // ── Draft and revert ───────────────────────────────────────────────────
 
         [Test]
@@ -303,6 +328,76 @@ namespace SwInventreeAddin.Tests
             Assert.That(saved, Is.True);
             Assert.That(vm.WarningMessage, Is.Null);
             Assert.That(vm.StatusSeverity, Is.EqualTo(StatusSeverity.None));
+        }
+
+        [Test]
+        public void Save_BomColumnLength_PersistsToProvider()
+        {
+            var provider = ValidProvider();
+            var vm = CreateVm(provider);
+            vm.BomColumnLength = "Length, Cut Length";
+
+            var saved = vm.Save();
+
+            Assert.That(saved, Is.True);
+            Assert.That(provider.LastSaved!.BomColumnLength, Is.EqualTo("Length, Cut Length"));
+        }
+
+        [Test]
+        public void Save_SchemaV3Mapping_SavesCurrentSchemaAndKeepsLengthAsEntered()
+        {
+            var provider = ValidProvider();
+            provider.Config.SchemaVersion = "3";
+            var vm = CreateVm(provider);
+            vm.BomColumnLength = "Length";
+
+            var saved = vm.Save();
+
+            Assert.That(saved, Is.True);
+            Assert.That(provider.LastSaved!.SchemaVersion, Is.EqualTo(PropertyMappingConfig.CurrentSchemaVersion));
+            Assert.That(provider.LastSaved!.BomColumnLength, Is.EqualTo("Length"));
+            Assert.That(provider.GetMappingResult().Health, Is.EqualTo(MappingHealth.Healthy));
+        }
+
+        [Test]
+        public void Save_BomColumnLengthBlank_SavesWithoutWarning()
+        {
+            var provider = ValidProvider();
+            var vm = CreateVm(provider);
+            vm.BomColumnLength = "";
+
+            var saved = vm.Save();
+
+            Assert.That(saved, Is.True);
+            Assert.That(provider.LastSaved!.BomColumnLength, Is.Null);
+            Assert.That(vm.WarningMessage, Is.Null);
+            Assert.That(vm.StatusSeverity, Is.EqualTo(StatusSeverity.None));
+        }
+
+        [Test]
+        public void Save_BomColumnLengthTrailingComma_FailsNamingLength()
+        {
+            var provider = ValidProvider();
+            var vm = CreateVm(provider);
+            vm.BomColumnLength = "Length,";
+
+            var saved = vm.Save();
+
+            Assert.That(saved, Is.False);
+            Assert.That(vm.ErrorMessage, Does.Contain("BOM Column Alias for Length"));
+        }
+
+        [Test]
+        public void Save_BomColumnLengthSharesAliasWithQty_Fails()
+        {
+            var provider = ValidProvider();
+            var vm = CreateVm(provider);
+            vm.BomColumnLength = "qty";
+
+            var saved = vm.Save();
+
+            Assert.That(saved, Is.False);
+            Assert.That(vm.ErrorMessage, Does.Contain("used for more than one field"));
         }
 
         [Test]

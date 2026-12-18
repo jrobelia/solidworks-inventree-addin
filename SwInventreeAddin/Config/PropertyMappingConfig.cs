@@ -11,8 +11,11 @@ namespace SwInventreeAddin.Config
     /// </summary>
     public class PropertyMappingConfig
     {
-        /// <summary>Current schema version — bump when adding new required fields.</summary>
-        public const string CurrentSchemaVersion = "3";
+        /// <summary>
+        /// Current schema version — bump when adding a field that existing files should
+        /// review. Version 4 added <see cref="BomColumnLength"/> (#393).
+        /// </summary>
+        public const string CurrentSchemaVersion = "4";
 
         /// <summary>Schema version — bump when adding new required fields.</summary>
         public string? SchemaVersion { get; set; }

@@ -681,7 +681,7 @@ namespace SwInventreeAddin.Tests
         }
 
         [TestCase("2", "Property Mapping Schema is out of date")]
-        [TestCase("4", "Property Mapping Schema is newer")]
+        [TestCase("99", "Property Mapping Schema is newer")]
         public async Task CreateAsync_NonHealthyMapping_HaltsAndDoesNotRaisePartCreated(
             string schemaVersion, string expectedMessage)
         {
