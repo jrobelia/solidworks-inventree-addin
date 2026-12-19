@@ -11,10 +11,13 @@ namespace SwInventreeAddin.Config
     /// </summary>
     public class PropertyMappingConfig
     {
-        /// <summary>Current schema version — bump when adding new required fields.</summary>
-        public const string CurrentSchemaVersion = "3";
+        /// <summary>
+        /// Current schema version — bump when adding a field that existing files should
+        /// review; an older file then reads as NeedsUpgrade until the editor saves it.
+        /// </summary>
+        public const string CurrentSchemaVersion = "4";
 
-        /// <summary>Schema version — bump when adding new required fields.</summary>
+        /// <summary>The file's schema version, compared with <see cref="CurrentSchemaVersion"/>.</summary>
         public string? SchemaVersion { get; set; }
 
         /// <summary>SW custom property that holds the InvenTree IPN.</summary>

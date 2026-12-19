@@ -1493,7 +1493,7 @@ namespace SwInventreeAddin.Tests
         {
             var provider = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "3" }
+                Config = new PropertyMappingConfig { SchemaVersion = PropertyMappingConfig.CurrentSchemaVersion }
             };
             _propertyService.Seed("PartNo", "");
             _pair = VmFactory.Create(_client, _propertyService, provider, createPartValidator: _createPartValidator);
@@ -1522,7 +1522,7 @@ namespace SwInventreeAddin.Tests
         {
             var provider = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "4" }
+                Config = new PropertyMappingConfig { SchemaVersion = MappingSchemaVersions.Newer }
             };
             _propertyService.Seed("PartNo", "");
             _pair = VmFactory.Create(_client, _propertyService, provider, createPartValidator: _createPartValidator);
@@ -1628,7 +1628,7 @@ namespace SwInventreeAddin.Tests
             CreateVm();
             var provider = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "4" }
+                Config = new PropertyMappingConfig { SchemaVersion = MappingSchemaVersions.Newer }
             };
 
             _pair.UpdateMapping(provider);
@@ -1644,7 +1644,7 @@ namespace SwInventreeAddin.Tests
             CreateVm();
             var provider = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "4" }
+                Config = new PropertyMappingConfig { SchemaVersion = MappingSchemaVersions.Newer }
             };
 
             _pair.UpdateMapping(provider);
@@ -1795,7 +1795,7 @@ namespace SwInventreeAddin.Tests
 
             var good = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "3" }
+                Config = new PropertyMappingConfig { SchemaVersion = PropertyMappingConfig.CurrentSchemaVersion }
             };
             _pair.UpdateMapping(good);
 
@@ -1898,7 +1898,7 @@ namespace SwInventreeAddin.Tests
             Assert.That(_vm.ApplyEnabled, Is.True);
             Assert.That(_vm.FetchEnabled, Is.True);
 
-            provider.Config.SchemaVersion = "4";
+            provider.Config.SchemaVersion = MappingSchemaVersions.Newer;
             provider.SaveMapping(provider.Config);
             _pair.UpdateMapping(provider);   // the routed equivalent of the host's MappingChanged callback
 
@@ -1917,7 +1917,7 @@ namespace SwInventreeAddin.Tests
 
             var newProvider = new StubPropertyMappingProvider
             {
-                Config = new PropertyMappingConfig { SchemaVersion = "4" }
+                Config = new PropertyMappingConfig { SchemaVersion = MappingSchemaVersions.Newer }
             };
 
             _pair.UpdateMapping(newProvider);
@@ -1957,7 +1957,7 @@ namespace SwInventreeAddin.Tests
 
             Assert.That(_vm.StatusSeverity, Is.EqualTo(StatusSeverity.None));
 
-            oldProvider.Config.SchemaVersion = "4";
+            oldProvider.Config.SchemaVersion = MappingSchemaVersions.Newer;
             oldProvider.SaveMapping(oldProvider.Config);   // fires MappingChanged — old sub is detached
 
             Assert.That(_vm.StatusSeverity, Is.EqualTo(StatusSeverity.None));

@@ -413,10 +413,28 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void GetMappingResult_SchemaV3WithoutLengthAlias_ReturnsNeedsUpgrade()
+        {
+            // Version 4 added the Length BOM Column Alias (#393). A version 3 file
+            // stays as read: the Length alias is not filled in at runtime.
+            File.WriteAllText(_localPath, @"{
+                ""SchemaVersion"": ""3"",
+                ""IpnProperty"": ""PartNo"",
+                ""BomColumnIpn"": ""IPN"",
+                ""BomColumnQty"": ""Qty""
+            }");
+
+            var result = new PropertyMappingProvider(_localPath, null).GetMappingResult();
+
+            Assert.That(result.Health, Is.EqualTo(MappingHealth.NeedsUpgrade));
+            Assert.That(result.Config.BomColumnLength, Is.Null);
+        }
+
+        [Test]
         public void GetMappingResult_NewerSchemaVersion_ReturnsNewerSchema()
         {
             var newerJson = @"{
-                ""SchemaVersion"": ""4"",
+                ""SchemaVersion"": """ + MappingSchemaVersions.Newer + @""",
                 ""IpnProperty"": ""PartNo"",
                 ""NameProperty"": ""Description"",
                 ""NotesProperty"": ""Notes"",
@@ -429,7 +447,7 @@ namespace SwInventreeAddin.Tests
             var result = new PropertyMappingProvider(_localPath, null).GetMappingResult();
 
             Assert.That(result.Health, Is.EqualTo(MappingHealth.NewerSchema));
-            Assert.That(result.Config.SchemaVersion, Is.EqualTo("4"),
+            Assert.That(result.Config.SchemaVersion, Is.EqualTo(MappingSchemaVersions.Newer),
                 "The runtime config should keep the file's original schema version.");
         }
 
@@ -437,7 +455,7 @@ namespace SwInventreeAddin.Tests
         public void GetMappingResult_NewerSchemaVersion_ExposesUpgradeMessage()
         {
             var newerJson = @"{
-                ""SchemaVersion"": ""4"",
+                ""SchemaVersion"": """ + MappingSchemaVersions.Newer + @""",
                 ""IpnProperty"": ""PartNo"",
                 ""NameProperty"": ""Description"",
                 ""NotesProperty"": ""Notes"",
@@ -568,7 +586,7 @@ namespace SwInventreeAddin.Tests
         public void SaveMapping_PreservesUnknownTopLevelKeys()
         {
             File.WriteAllText(_localPath, @"{
-                ""SchemaVersion"": ""3"",
+                ""SchemaVersion"": """ + PropertyMappingConfig.CurrentSchemaVersion + @""",
                 ""IpnProperty"": ""PartNo"",
                 ""UnknownFutureKey"": ""future-value"",
                 ""AnotherUnknown"": 42

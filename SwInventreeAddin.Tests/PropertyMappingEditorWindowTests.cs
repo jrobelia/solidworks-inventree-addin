@@ -99,6 +99,7 @@ namespace SwInventreeAddin.Tests
                     BomColumnQty = "Qty",
                     BomColumnReference = "Reference",
                     BomColumnNote = "Note",
+                    BomColumnLength = "Cut Length",
                 }
             };
 
@@ -107,6 +108,7 @@ namespace SwInventreeAddin.Tests
 
             AssertTextBox(window, vm.IpnPlaceholder, "MyIPN");
             AssertTextBox(window, vm.NamePlaceholder, "MyName");
+            AssertTextBox(window, vm.BomColumnLengthPlaceholder, "Cut Length");
         }
 
         [Test]
@@ -133,6 +135,7 @@ namespace SwInventreeAddin.Tests
             AssertTextBox(window, vm.BomColumnQtyPlaceholder, "");
             AssertTextBox(window, vm.BomColumnReferencePlaceholder, "");
             AssertTextBox(window, vm.BomColumnNotePlaceholder, "");
+            AssertTextBox(window, vm.BomColumnLengthPlaceholder, "");
         }
 
         // ── #377 design conformance ──────────────────────────────────────────
