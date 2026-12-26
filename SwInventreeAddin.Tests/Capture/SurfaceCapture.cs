@@ -188,6 +188,8 @@ namespace SwInventreeAddin.Tests.Capture
             {
                 window.Show();
                 window.UpdateLayout();
+                // A DataGrid widens its star columns in a deferred layout step.
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
 
                 var rect = HiddenTestWindow.GetRect(new WindowInteropHelper(window).Handle);
                 Assert.That(HiddenTestWindow.IsOnScreen(rect), Is.False,
