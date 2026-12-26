@@ -680,8 +680,13 @@ namespace SwInventreeAddin.Tests
             }
         }
 
-        [TestCase("2", "Property Mapping Schema is out of date")]
-        [TestCase("4", "Property Mapping Schema is newer")]
+        private static readonly object[] NonHealthyMappingCases =
+        {
+            new object[] { "2", "Property Mapping Schema is out of date" },
+            new object[] { MappingSchemaVersions.Newer, "Property Mapping Schema is newer" },
+        };
+
+        [TestCaseSource(nameof(NonHealthyMappingCases))]
         public async Task CreateAsync_NonHealthyMapping_HaltsAndDoesNotRaisePartCreated(
             string schemaVersion, string expectedMessage)
         {

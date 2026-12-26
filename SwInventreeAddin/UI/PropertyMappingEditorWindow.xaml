@@ -289,6 +289,24 @@
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Length"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushForeground}"
+                           ToolTip="Length of one piece. A row with a length is a cut-length line: its Qty is the number of pieces." />
+                <TextBox Grid.Column="1"
+                         Style="{StaticResource MappingFieldStyle}"
+                         Height="26"
+                         Text="{Binding BomColumnLength, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="{Binding BomColumnLengthPlaceholder}"
+                         />
+            </Grid>
+
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="Reference"
                            VerticalAlignment="Center"
                            FontWeight="SemiBold"
