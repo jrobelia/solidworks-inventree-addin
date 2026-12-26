@@ -169,6 +169,8 @@ namespace SwInventreeAddin.InvenTree
                     ParentPk = parentPk,
                     HasChildren = item.TryGetProperty("subcategories", out var subP) && subP.ValueKind == JsonValueKind.Number
                                     ? subP.GetInt32() > 0 : false,
+                    Icon = item.TryGetProperty("icon", out var iconP) && iconP.ValueKind == JsonValueKind.String
+                                    ? iconP.GetString()! : string.Empty,
                 });
             }
             return list;

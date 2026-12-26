@@ -55,6 +55,10 @@
     <Content Include="Resources\inventree_icon.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- InvenTree's own icon font and name table, unmodified, so category icons
+         match the web UI. Update both files together. -->
+    <Resource Include="Resources\Tabler\tabler-icons.ttf" />
+    <EmbeddedResource Include="Resources\Tabler\icons.json" LogicalName="Tabler.icons.json" />
   </ItemGroup>
 
   <!--

@@ -2,7 +2,10 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 using NUnit.Framework;
+using SwInventreeAddin.InvenTree;
 using SwInventreeAddin.SolidWorks;
 using SwInventreeAddin.Tests.Stubs;
 using SwInventreeAddin.UI;
@@ -105,6 +108,86 @@ namespace SwInventreeAddin.Tests
             Assert.That(statusBar!.StatusText.Text, Does.StartWith("Error loading categories:"));
             Assert.That(statusBar.StatusText.ToolTip, Is.EqualTo(statusBar.StatusText.Text));
             Assert.That(statusBar.StatusStripe.Background, Is.SameAs(window.FindResource("BrushStatusError")));
+        }
+
+        [Test]
+        public void CategoryRow_KnownIcon_ShowsIconInsteadOfPlaceholder()
+        {
+            var row = RenderCategoryRow("ti:package:outline");
+
+            Assert.That(row.Icon.Data, Is.Not.Null);
+            Assert.That(row.Placeholder.Visibility, Is.EqualTo(Visibility.Collapsed));
+        }
+
+        [Test]
+        public void CategoryRow_NoIcon_ShowsPlaceholder()
+        {
+            var row = RenderCategoryRow(string.Empty);
+
+            Assert.That(row.Icon.Data, Is.Null);
+            Assert.That(row.Placeholder.Visibility, Is.EqualTo(Visibility.Visible));
+        }
+
+        [Test]
+        public void CategoryRow_Placeholder_IsTheHorizontalFolder()
+        {
+            var row = RenderCategoryRow(string.Empty);
+
+            Assert.That(row.Placeholder.Text, Is.EqualTo("\uF12B"));
+        }
+
+        [Test]
+        public void CategoryRow_IconOrPlaceholder_NamesLineUp()
+        {
+            var withIcon = RenderCategoryRow("ti:package:outline");
+            var withoutIcon = RenderCategoryRow(string.Empty);
+
+            Assert.That(withIcon.NameOffset, Is.EqualTo(withoutIcon.NameOffset));
+        }
+
+        [TestCase("ti:package:outline")]
+        [TestCase("")]
+        public void CategoryRow_IconOrPlaceholder_NoTallerThanItsName(string icon)
+        {
+            var row = RenderCategoryRow(icon);
+
+            Assert.That(row.Height, Is.EqualTo(row.Name.ActualHeight));
+        }
+
+        private sealed class CategoryRow
+        {
+            public Path Icon { get; set; } = null!;
+            public TextBlock Placeholder { get; set; } = null!;
+            public TextBlock Name { get; set; } = null!;
+            public double NameOffset { get; set; }
+            public double Height { get; set; }
+        }
+
+        /// <summary>Lays out one category tree row, without its tree, from the window's own template.</summary>
+        private static CategoryRow RenderCategoryRow(string icon)
+        {
+            var category = new InventreeCategory { Pk = 1, Name = "Mechanical", Icon = icon };
+            var template = CreateWindow().CategoryTree.ItemTemplate;
+            var presenter = new ContentPresenter
+            {
+                Content = new CategoryNode(category),
+                ContentTemplate = template,
+            };
+            presenter.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            presenter.Arrange(new Rect(presenter.DesiredSize));
+            // Bindings between the row's own elements settle at DataBind priority.
+            presenter.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+            presenter.UpdateLayout();
+
+            var name = (TextBlock)template.FindName("CategoryName", presenter);
+            return new CategoryRow
+            {
+                Icon = (Path)template.FindName("CategoryIcon", presenter),
+                Placeholder = (TextBlock)template.FindName("CategoryIconPlaceholder", presenter),
+                Name = name,
+                NameOffset = name.TranslatePoint(new Point(0, 0), presenter).X,
+                Height = presenter.ActualHeight,
+            };
         }
 
         private static CreatePartWindow CreateWindow()

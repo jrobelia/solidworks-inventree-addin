@@ -18,6 +18,7 @@
                 <ResourceDictionary Source="DesignTokens.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <ui:CategoryIconConverter x:Key="CategoryIconToGeometry" />
         </ResourceDictionary>
     </Window.Resources>
 
@@ -177,13 +178,42 @@
                         <TreeView.ItemTemplate>
                             <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8B7;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="12"
-                                               VerticalAlignment="Center"
-                                               Foreground="{StaticResource BrushAccentBlue}"
-                                               Margin="0,0,5,0" />
-                                    <TextBlock Text="{Binding Category.Name}"
+                                    <Grid Width="14"
+                                          Height="14"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,5,0">
+                                        <Viewbox>
+                                            <!-- The icons' design grid; the clip holds in the
+                                                 few icons whose font outline strays outside it. -->
+                                            <Canvas Width="{x:Static ui:CategoryIconConverter.GridSize}"
+                                                    Height="{x:Static ui:CategoryIconConverter.GridSize}"
+                                                    ClipToBounds="True">
+                                                <Path x:Name="CategoryIcon"
+                                                      Data="{Binding Category.Icon, Converter={StaticResource CategoryIconToGeometry}}"
+                                                      Fill="{StaticResource BrushAccentBlue}" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <TextBlock x:Name="CategoryIconPlaceholder"
+                                                   Text="&#xF12B;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{StaticResource BrushAccentBlue}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Data, ElementName=CategoryIcon}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                    <TextBlock x:Name="CategoryName"
+                                               Text="{Binding Category.Name}"
                                                VerticalAlignment="Center"
                                                Foreground="{StaticResource BrushForeground}" />
                                 </StackPanel>
