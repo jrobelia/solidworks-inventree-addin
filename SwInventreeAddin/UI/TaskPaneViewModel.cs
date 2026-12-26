@@ -344,8 +344,19 @@ namespace SwInventreeAddin.UI
         /// </summary>
         public bool? NotesMatch =>
             PropertiesSectionVisible
-                ? string.Equals(CurrentNotes.Trim(), NotesPreview.Trim(), StringComparison.OrdinalIgnoreCase)
+                ? string.Equals(ComparableNotes(CurrentNotes), ComparableNotes(NotesPreview), StringComparison.OrdinalIgnoreCase)
                 : (bool?)null;
+
+        // InvenTree v537+ keeps notes as HTML, so fetched notes come back with
+        // "\n" line breaks and no trailing spaces on a line (ADR 0026). Compare
+        // on that shape, or a just-pushed note would show as different.
+        private static string ComparableNotes(string notes)
+        {
+            var lines = notes.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+                lines[i] = lines[i].TrimEnd();
+            return string.Join("\n", lines).Trim();
+        }
 
         /// <summary>
         /// Null = not yet fetched. True = SW and InvenTree revisions match. False = mismatch.

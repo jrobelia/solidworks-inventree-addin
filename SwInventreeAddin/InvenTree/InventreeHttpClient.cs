@@ -6,7 +6,9 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SwInventreeAddin.Bom;
+using SwInventreeAddin.Config;
 using SwInventreeAddin.Logging;
+using static SwInventreeAddin.InvenTree.InventreeJson;
 
 namespace SwInventreeAddin.InvenTree
 {
@@ -21,11 +23,18 @@ namespace SwInventreeAddin.InvenTree
 
         private readonly HttpClient _httpClient;
         private readonly IAddinLogger _logger;
+        private readonly SwNoteStore _notes;
 
-        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null)
+        /// <param name="noteTitle">
+        /// The SW Note title source — see <see cref="SwNoteStore"/>. Defaults to
+        /// <see cref="PropertyMappingConfig.DefaultNoteTitle"/>.
+        /// </param>
+        public InventreeHttpClient(HttpClient httpClient, string apiKey, IAddinLogger? logger = null,
+            Func<string?>? noteTitle = null)
         {
             _httpClient = httpClient;
             _logger = logger ?? new NullAddinLogger();
+            _notes = new SwNoteStore(httpClient, noteTitle);
             // Set the auth header once — the API key never changes during the session.
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Token", apiKey);
@@ -338,7 +347,33 @@ namespace SwInventreeAddin.InvenTree
 
         public Task UpdatePartRevisionAsync(int pk, string revision) => PatchPartAsync(pk, new { revision });
         public Task UpdatePartNameAsync(int pk, string name) => PatchPartAsync(pk, new { name });
-        public Task UpdatePartNotesAsync(int pk, string notes) => PatchPartAsync(pk, new { notes });
+
+        /// <summary>
+        /// Reads the part's notes: its SW Note from API v537 (see
+        /// <see cref="SwNoteStore.ReadAsync"/>), else the legacy <c>notes</c> field.
+        /// </summary>
+        public async Task<string> GetPartNotesAsync(int pk)
+        {
+            if (await _notes.IsSupportedAsync().ConfigureAwait(false))
+                return await _notes.ReadAsync(pk).ConfigureAwait(false);
+
+            var part = await FetchDetailAsync(pk).ConfigureAwait(false)
+                ?? throw new HttpRequestException($"InvenTree did not return part {pk}.");
+            return part.Notes;
+        }
+
+        /// <summary>
+        /// Pushes notes to the part: to its SW Note from API v537 (see
+        /// <see cref="SwNoteStore.WriteAsync"/>), else to the legacy <c>notes</c> field.
+        /// </summary>
+        public async Task UpdatePartNotesAsync(int pk, string notes)
+        {
+            if (await _notes.IsSupportedAsync().ConfigureAwait(false))
+                await _notes.WriteAsync(pk, notes).ConfigureAwait(false);
+            else
+                await PatchPartAsync(pk, new { notes }).ConfigureAwait(false);
+        }
+
         public Task UpdatePartDescriptionAsync(int pk, string description) => PatchPartAsync(pk, new { description });
 
         private async Task PatchPartAsync(int pk, object payload)
@@ -352,14 +387,7 @@ namespace SwInventreeAddin.InvenTree
             };
 
             var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
-
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                throw new HttpRequestException(
-                    "InvenTree rejected the API key (401 Unauthorized).");
-
-            if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException(
-                    $"InvenTree returned {(int)response.StatusCode} {response.StatusCode}");
+            ThrowOnFailure(response);
         }
 
         /// <summary>
@@ -388,33 +416,6 @@ namespace SwInventreeAddin.InvenTree
 
         private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>
             _logger.LogError($"Image download from '{url}' failed: {reason}.", exception);
-
-        private static string GetString(JsonElement element, string propertyName) =>
-            element.TryGetProperty(propertyName, out var prop)
-                ? prop.GetString() ?? string.Empty
-                : string.Empty;
-
-        private static int GetInt(JsonElement element, string propertyName) =>
-            element.TryGetProperty(propertyName, out var v) && v.ValueKind == JsonValueKind.Number
-                ? v.GetInt32() : 0;
-
-        private static decimal GetDecimal(JsonElement element, string propertyName)
-        {
-            if (!element.TryGetProperty(propertyName, out var prop)) return 0m;
-            if (prop.ValueKind == JsonValueKind.Number && prop.TryGetDecimal(out var d)) return d;
-            if (prop.ValueKind == JsonValueKind.String &&
-                decimal.TryParse(prop.GetString(), System.Globalization.NumberStyles.Any,
-                                 System.Globalization.CultureInfo.InvariantCulture, out var ds)) return ds;
-            return 0m;
-        }
-
-        private static bool GetBool(JsonElement element, string propertyName)
-        {
-            if (!element.TryGetProperty(propertyName, out var prop)) return false;
-            if (prop.ValueKind == JsonValueKind.True) return true;
-            if (prop.ValueKind == JsonValueKind.False) return false;
-            return false;
-        }
 
         public async Task<byte[]?> DownloadImageAsync(string url)
         {

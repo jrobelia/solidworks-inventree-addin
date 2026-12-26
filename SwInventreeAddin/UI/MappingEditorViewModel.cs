@@ -106,6 +106,12 @@ namespace SwInventreeAddin.UI
             set => SetDraftString(v => _draft.PkProperty = v, () => _draft.PkProperty, value);
         }
 
+        public string NoteTitle
+        {
+            get => _draft.NoteTitle ?? string.Empty;
+            set => SetDraftString(v => _draft.NoteTitle = v, () => _draft.NoteTitle, value);
+        }
+
         public string BomColumnIpn
         {
             get => _draft.BomColumnIpn ?? string.Empty;
@@ -144,6 +150,7 @@ namespace SwInventreeAddin.UI
         public string RevisionPlaceholder => DefaultConfig().RevisionProperty!;
         public string NotesPlaceholder => DefaultConfig().NotesProperty!;
         public string PkPlaceholder => DefaultConfig().PkProperty!;
+        public string NoteTitlePlaceholder => DefaultConfig().NoteTitle!;
 
         public string BomColumnIpnPlaceholder => DefaultConfig().BomColumnIpn!;
         public string BomColumnQtyPlaceholder => DefaultConfig().BomColumnQty!;
@@ -233,6 +240,10 @@ namespace SwInventreeAddin.UI
 
         private string? Validate(PropertyMappingConfig draft)
         {
+            var noteTitleError = ValidateNoteTitle(draft);
+            if (noteTitleError != null)
+                return noteTitleError;
+
             var aliasError = ValidateBomAliases(draft);
             if (!string.IsNullOrEmpty(aliasError))
                 return aliasError;
@@ -243,6 +254,11 @@ namespace SwInventreeAddin.UI
 
             return null;
         }
+
+        internal static string? ValidateNoteTitle(PropertyMappingConfig draft) =>
+            draft.NoteTitle != null && draft.NoteTitle.Trim().Length > PropertyMappingConfig.MaxNoteTitleLength
+                ? $"Note title must be {PropertyMappingConfig.MaxNoteTitleLength} characters or fewer."
+                : null;
 
         internal static string? ValidateBomAliases(PropertyMappingConfig draft)
         {

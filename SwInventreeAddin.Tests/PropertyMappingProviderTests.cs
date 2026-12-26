@@ -618,6 +618,78 @@ namespace SwInventreeAddin.Tests
             Assert.That(File.ReadAllText(_sourcePath), Does.Contain("Updated"));
         }
 
+        // ── PeekConfig (#394) ─────────────────────────────────────────────────
+
+        [Test]
+        public void PeekConfig_LocalFile_ReturnsItsNoteTitle()
+        {
+            WriteJson(_localPath, new PropertyMappingConfig { NoteTitle = "Notiz SW" });
+            var provider = new PropertyMappingProvider(_localPath, null);
+
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo("Notiz SW"));
+        }
+
+        [Test]
+        public void PeekConfig_SourceFileConfigured_ReturnsSourceNoteTitle()
+        {
+            WriteJson(_localPath, new PropertyMappingConfig { NoteTitle = "Local" });
+            WriteJson(_sourcePath, new PropertyMappingConfig { NoteTitle = "Shared" });
+            var provider = new PropertyMappingProvider(_localPath, _sourcePath);
+
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo("Shared"));
+        }
+
+        [Test]
+        public void PeekConfig_SourceFileConfiguredButMissing_ReturnsNull()
+        {
+            WriteJson(_localPath, new PropertyMappingConfig { NoteTitle = "Local" });
+            var provider = new PropertyMappingProvider(_localPath, _sourcePath);
+
+            Assert.That(provider.PeekConfig(), Is.Null);
+        }
+
+        [Test]
+        public void PeekConfig_NoFile_ReturnsFirstRunDefaults()
+        {
+            var provider = new PropertyMappingProvider(_localPath, null);
+
+            Assert.That(provider.PeekConfig()!.NoteTitle, Is.EqualTo(PropertyMappingConfig.DefaultNoteTitle));
+        }
+
+        [Test]
+        public void PeekConfig_NoFile_DoesNotWriteDefaults()
+        {
+            var provider = new PropertyMappingProvider(_localPath, null);
+
+            provider.PeekConfig();
+
+            Assert.That(File.Exists(_localPath), Is.False);
+        }
+
+        [Test]
+        public void PeekConfig_CorruptFile_ReturnsNull()
+        {
+            File.WriteAllText(_localPath, "{ not json");
+            var provider = new PropertyMappingProvider(_localPath, null);
+
+            Assert.That(provider.PeekConfig(), Is.Null);
+        }
+
+        [Test]
+        public void PeekConfig_HealthChangedOnDisk_DoesNotRaiseMappingChanged()
+        {
+            var provider = new PropertyMappingProvider(_localPath, null);
+            WriteJson(_localPath, new PropertyMappingConfig { IpnProperty = "PartNo" });
+            provider.GetMappingResult();
+            WriteJson(_localPath, new PropertyMappingConfig { IpnProperty = "PartNo", SchemaVersion = "2" });
+            var raised = false;
+            provider.MappingChanged += (s, e) => raised = true;
+
+            provider.PeekConfig();
+
+            Assert.That(raised, Is.False);
+        }
+
         // ── Contract ──────────────────────────────────────────────────────────
 
         [Test]

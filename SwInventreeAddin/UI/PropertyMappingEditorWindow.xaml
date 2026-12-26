@@ -6,6 +6,7 @@
     Title="Property Field Mappings"
     Width="480"
     SizeToContent="Height"
+    MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height, Mode=OneTime}"
     ResizeMode="NoResize"
     WindowStartupLocation="Manual"
     ShowInTaskbar="False"
@@ -58,305 +59,354 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <StackPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
         <!-- Blue accent stripe -->
-        <Border Height="4" Background="{StaticResource BrushAccentBlue}" />
+        <Border Grid.Row="0" Height="4" Background="{StaticResource BrushAccentBlue}" />
 
-        <StackPanel Margin="16,14,16,16">
+        <!-- On a small or scaled screen the fields scroll, so Save stays in view. -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,14,16,0">
 
-            <!-- Banded section header — the same chrome the Settings window's
-                 sections use (3px accent stripe + grey band), inset within the
-                 body padding. -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0"
-                        Background="{StaticResource BrushAccentBlue}" />
-                <Border Grid.Column="1"
-                        Background="{StaticResource BrushSectionHeader}"
-                        Padding="6,4">
-                    <TextBlock Text="Property Field Mappings"
-                               Style="{StaticResource SectionTitleStyle}"
-                               FontSize="{StaticResource FontSizeHeading}" />
-                </Border>
-            </Grid>
+                <!-- Banded section header — the same chrome the Settings window's
+                     sections use (3px accent stripe + grey band), inset within the
+                     body padding. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Background="{StaticResource BrushAccentBlue}" />
+                    <Border Grid.Column="1"
+                            Background="{StaticResource BrushSectionHeader}"
+                            Padding="6,4">
+                        <TextBlock Text="Property Field Mappings"
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   FontSize="{StaticResource FontSizeHeading}" />
+                    </Border>
+                </Grid>
 
-            <!-- Section intro -->
-            <TextBlock Text="Map InvenTree part properties to your SolidWorks custom property names."
-                       Style="{StaticResource SectionIntroStyle}"
-                       Margin="0,4,0,8" />
+                <!-- Section intro -->
+                <TextBlock Text="Map InvenTree part properties to your SolidWorks custom property names."
+                           Style="{StaticResource SectionIntroStyle}"
+                           Margin="0,4,0,8" />
 
-            <!-- Column headers -->
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="InvenTree Part Property"
-                           Style="{StaticResource SubtleColumnHeaderStyle}" />
-                <TextBlock Grid.Column="1" Text="SolidWorks Custom Property"
-                           Style="{StaticResource SubtleColumnHeaderStyle}" />
-            </Grid>
+                <!-- Column headers -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="InvenTree Part Property"
+                               Style="{StaticResource SubtleColumnHeaderStyle}" />
+                    <TextBlock Grid.Column="1" Text="SolidWorks Custom Property"
+                               Style="{StaticResource SubtleColumnHeaderStyle}" />
+                </Grid>
 
-            <!-- IPN row -->
-            <Grid Margin="0,2,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="IPN"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding IpnProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding IpnPlaceholder}"
-                         />
-            </Grid>
+                <!-- IPN row -->
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="IPN"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding IpnProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding IpnPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- Name row -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Name"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding NameProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding NamePlaceholder}"
-                         />
-            </Grid>
+                <!-- Name row -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Name"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding NameProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding NamePlaceholder}"
+                             />
+                </Grid>
 
-            <!-- Description row -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Description"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding DescriptionProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding DescriptionPlaceholder}"
-                         />
-            </Grid>
+                <!-- Description row -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Description"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding DescriptionProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding DescriptionPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- Revision row -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Revision"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding RevisionProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding RevisionPlaceholder}"
-                         />
-            </Grid>
+                <!-- Revision row -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Revision"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding RevisionProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding RevisionPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- Notes row -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Notes"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding NotesProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding NotesPlaceholder}"
-                         />
-            </Grid>
+                <!-- Notes row -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Notes"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding NotesProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding NotesPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- InvenTree PK row -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="InvenTree PK"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding PkProperty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding PkPlaceholder}"
-                         />
-            </Grid>
+                <!-- InvenTree PK row -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="InvenTree PK"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding PkProperty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding PkPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- ── BOM Column Aliases section ────────────────────────────────── -->
-            <Grid Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0"
-                        Background="{StaticResource BrushAccentBlue}" />
-                <Border Grid.Column="1"
-                        Background="{StaticResource BrushSectionHeader}"
-                        Padding="6,4">
-                    <TextBlock Text="BOM Column Aliases"
-                               Style="{StaticResource SectionTitleStyle}"
-                               FontSize="{StaticResource FontSizeHeading}" />
-                </Border>
-            </Grid>
+                <!-- ── InvenTree Note section ─────────────────────────────────────── -->
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Background="{StaticResource BrushAccentBlue}" />
+                    <Border Grid.Column="1"
+                            Background="{StaticResource BrushSectionHeader}"
+                            Padding="6,4">
+                        <TextBlock Text="InvenTree Note"
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   FontSize="{StaticResource FontSizeHeading}" />
+                    </Border>
+                </Grid>
 
-            <TextBlock Text="Enter comma-separated SolidWorks BOM table column headers for each InvenTree field for assembly BOM comparison."
-                       Style="{StaticResource SectionIntroStyle}"
-                       Margin="0,4,0,8" />
+                <TextBlock Text="Title of the InvenTree note that holds the SolidWorks Notes. After the first Push the add-in keeps using that note, even if it is renamed."
+                           Style="{StaticResource SectionIntroStyle}"
+                           Margin="0,4,0,8" />
 
-            <!-- BOM Column headers -->
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="InvenTree BOM Field"
-                           Style="{StaticResource SubtleColumnHeaderStyle}" />
-                <TextBlock Grid.Column="1" Text="SolidWorks BOM Column"
-                           Style="{StaticResource SubtleColumnHeaderStyle}" />
-            </Grid>
+                <!-- Note title row -->
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Note title"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding NoteTitle, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding NoteTitlePlaceholder}"
+                             />
+                </Grid>
 
-            <Grid Margin="0,2,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}"
-                           ToolTip="BOM Compare needs this alias">
-                    <Run Text="IPN" />
-                    <Run Text="*" Foreground="{StaticResource BrushStatusWarning}" FontWeight="Bold" />
-                </TextBlock>
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding BomColumnIpn, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding BomColumnIpnPlaceholder}"
-                         />
-            </Grid>
+                <!-- ── BOM Column Aliases section ────────────────────────────────── -->
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0"
+                            Background="{StaticResource BrushAccentBlue}" />
+                    <Border Grid.Column="1"
+                            Background="{StaticResource BrushSectionHeader}"
+                            Padding="6,4">
+                        <TextBlock Text="BOM Column Aliases"
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   FontSize="{StaticResource FontSizeHeading}" />
+                    </Border>
+                </Grid>
 
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}"
-                           ToolTip="BOM Compare needs this alias">
-                    <Run Text="Qty" />
-                    <Run Text="*" Foreground="{StaticResource BrushStatusWarning}" FontWeight="Bold" />
-                </TextBlock>
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding BomColumnQty, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding BomColumnQtyPlaceholder}"
-                         />
-            </Grid>
+                <TextBlock Text="Enter comma-separated SolidWorks BOM table column headers for each InvenTree field for assembly BOM comparison."
+                           Style="{StaticResource SectionIntroStyle}"
+                           Margin="0,4,0,8" />
 
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Reference"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding BomColumnReference, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding BomColumnReferencePlaceholder}"
-                         />
-            </Grid>
+                <!-- BOM Column headers -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="InvenTree BOM Field"
+                               Style="{StaticResource SubtleColumnHeaderStyle}" />
+                    <TextBlock Grid.Column="1" Text="SolidWorks BOM Column"
+                               Style="{StaticResource SubtleColumnHeaderStyle}" />
+                </Grid>
 
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Note"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushForeground}" />
-                <TextBox Grid.Column="1"
-                         Style="{StaticResource MappingFieldStyle}"
-                         Height="26"
-                         Text="{Binding BomColumnNote, UpdateSourceTrigger=PropertyChanged}"
-                         Tag="{Binding BomColumnNotePlaceholder}"
-                         />
-            </Grid>
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}"
+                               ToolTip="BOM Compare needs this alias">
+                        <Run Text="IPN" />
+                        <Run Text="*" Foreground="{StaticResource BrushStatusWarning}" FontWeight="Bold" />
+                    </TextBlock>
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding BomColumnIpn, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding BomColumnIpnPlaceholder}"
+                             />
+                </Grid>
 
-            <!-- Status bar + buttons -->
-            <Grid Margin="0,12,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}"
+                               ToolTip="BOM Compare needs this alias">
+                        <Run Text="Qty" />
+                        <Run Text="*" Foreground="{StaticResource BrushStatusWarning}" FontWeight="Bold" />
+                    </TextBlock>
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding BomColumnQty, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding BomColumnQtyPlaceholder}"
+                             />
+                </Grid>
 
-                <ui:StatusBarControl x:Name="StatusBar"
-                                     Grid.Column="0"
-                                     VerticalAlignment="Center" />
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Reference"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding BomColumnReference, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding BomColumnReferencePlaceholder}"
+                             />
+                </Grid>
 
-                <Button x:Name="SaveButton"
-                        Grid.Column="2"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Width="80" Margin="0"
-                        IsDefault="True"
-                        Click="Save_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Save" VerticalAlignment="Center" />
-                        <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="13"
-                                   VerticalAlignment="Center" Margin="6,0,0,0" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="4"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Width="80" Margin="0"
-                        IsCancel="True"
-                        Click="Cancel_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Cancel" VerticalAlignment="Center" />
-                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="13"
-                                   VerticalAlignment="Center" Margin="6,0,0,0" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Note"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushForeground}" />
+                    <TextBox Grid.Column="1"
+                             Style="{StaticResource MappingFieldStyle}"
+                             Height="26"
+                             Text="{Binding BomColumnNote, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="{Binding BomColumnNotePlaceholder}"
+                             />
+                </Grid>
 
-        </StackPanel>
-    </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Status bar + buttons -->
+        <Grid Grid.Row="2" Margin="16,12,16,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ui:StatusBarControl x:Name="StatusBar"
+                                 Grid.Column="0"
+                                 VerticalAlignment="Center" />
+
+            <Button x:Name="SaveButton"
+                    Grid.Column="2"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Width="80" Margin="0"
+                    IsDefault="True"
+                    Click="Save_Click">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Save" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                               VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="4"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Width="80" Margin="0"
+                    IsCancel="True"
+                    Click="Cancel_Click">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Cancel" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                               VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Grid>
 </Window>
