@@ -71,7 +71,7 @@ namespace SwInventreeAddin.Tests
 
             Assert.That(vm.BomColumnIpnPlaceholder, Is.EqualTo("IPN, Part IPN, Internal Part Number, Part Number"));
             Assert.That(vm.BomColumnQtyPlaceholder, Is.EqualTo("Qty, Quantity"));
-            Assert.That(vm.BomColumnReferencePlaceholder, Is.EqualTo("Reference"));
+            Assert.That(vm.BomColumnReferencePlaceholder, Is.EqualTo("Reference, Item No."));
             Assert.That(vm.BomColumnNotePlaceholder, Is.EqualTo("Note, Notes"));
         }
 

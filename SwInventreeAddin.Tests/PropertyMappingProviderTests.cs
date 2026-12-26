@@ -327,6 +327,30 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void GetMappingResult_FirstRun_WritesItemNoReferenceAliasToLocalFile()
+        {
+            new PropertyMappingProvider(_localPath, null).GetMappingResult();
+
+            using var written = JsonDocument.Parse(File.ReadAllText(_localPath));
+            Assert.That(
+                written.RootElement.GetProperty(nameof(PropertyMappingConfig.BomColumnReference)).GetString(),
+                Is.EqualTo("Reference, Item No."));
+        }
+
+        [Test]
+        public void GetMappingResult_ExistingFileWithOldReferenceAlias_LeavesFileUnchanged()
+        {
+            var existing = PropertyMappingConfig.WithDefaults();
+            existing.BomColumnReference = "Reference";
+            WriteJson(_localPath, existing);
+            var before = File.ReadAllText(_localPath);
+
+            new PropertyMappingProvider(_localPath, null).GetMappingResult();
+
+            Assert.That(File.ReadAllText(_localPath), Is.EqualTo(before));
+        }
+
+        [Test]
         public void PropertyMappingConfig_BomColumnAliasCsv_IsSplitCaseInsensitively()
         {
             var config = PropertyMappingConfig.WithDefaults();
