@@ -116,6 +116,7 @@ namespace SwInventreeAddin.Tests.Capture
                     "The InvenTree revision will be updated to \"B\".",
                     "Push Revision")),
             new Entry("BomCompareWindow", "loaded", CreateBomCompareWindow),
+            new Entry("BomCompareWindow", "cut-length", CreateCutLengthBomCompareWindow),
             // Sort glyphs on the column headers — the sorted column shows a
             // direction triangle. Only the header's sort direction is set:
             // driving a real data sort mid first-layout fights the render
@@ -238,10 +239,6 @@ namespace SwInventreeAddin.Tests.Capture
             return WrapTaskPaneView(pair, height);
         }
 
-        // BomCompareWindow starts its load in Window_Loaded; the extra Loaded
-        // handler below pumps the dispatcher until a fresh LoadAsync completes,
-        // so the loaded grid and empty status bar are settled before the
-        // RenderToPng snapshot — not the "Loading…" interim state.
         private static Window CreateBomCompareWindow()
         {
             var bomService = new StubAssemblyBomService
@@ -270,6 +267,44 @@ namespace SwInventreeAddin.Tests.Capture
                     new InventreeBomLine { Pk = 15, SubPartPk = 106, SubPartIpn = "IT-006", SubPartRevision = "A", Quantity = 1, Reference = "MISMATCH" },
                 },
             };
+            return CreateBomCompareWindow(bomService, client);
+        }
+
+        // Weldment-style rows (#393): two lengths of one stock part, a changed
+        // piece count, a new length, and a server length the model no longer has.
+        private static Window CreateCutLengthBomCompareWindow()
+        {
+            var bomService = new StubAssemblyBomService
+            {
+                LinesToReturn =
+                {
+                    new SwBomLine { SubPartPk = 201, Ipn = "TUBE-25", Quantity = 4, Amount = "600 mm", Revision = "A" },
+                    new SwBomLine { SubPartPk = 201, Ipn = "TUBE-25", Quantity = 2, Amount = "300 mm", Revision = "A" },
+                    new SwBomLine { SubPartPk = 202, Ipn = "ANGLE-40", Quantity = 3, Amount = "1200 mm", Revision = "B" },
+                    new SwBomLine { SubPartPk = 203, Ipn = "FLAT-50", Quantity = 2, Amount = "155.51", Revision = "A" },
+                    new SwBomLine { SubPartPk = 101, Ipn = "SW-001", Quantity = 8, Reference = "BOLT", Revision = "A" },
+                },
+            };
+            var client = new StubInventreeClient
+            {
+                BomLinesToReturn = new List<InventreeBomLine>
+                {
+                    new InventreeBomLine { Pk = 21, SubPartPk = 201, SubPartIpn = "TUBE-25", SubPartRevision = "A", Quantity = 0.6m, PieceCount = 4, RawAmount = "600mm" },
+                    new InventreeBomLine { Pk = 22, SubPartPk = 201, SubPartIpn = "TUBE-25", SubPartRevision = "A", Quantity = 0.3m, PieceCount = 2, RawAmount = "300mm" },
+                    new InventreeBomLine { Pk = 23, SubPartPk = 201, SubPartIpn = "TUBE-25", SubPartRevision = "A", Quantity = 0.45m, PieceCount = 1, RawAmount = "450mm" },
+                    new InventreeBomLine { Pk = 24, SubPartPk = 202, SubPartIpn = "ANGLE-40", SubPartRevision = "B", Quantity = 1.2m, PieceCount = 2, RawAmount = "1200mm" },
+                    new InventreeBomLine { Pk = 25, SubPartPk = 101, SubPartIpn = "SW-001", SubPartRevision = "A", Quantity = 8, Reference = "BOLT" },
+                },
+            };
+            return CreateBomCompareWindow(bomService, client);
+        }
+
+        // BomCompareWindow starts its load in Window_Loaded; the extra Loaded
+        // handler below pumps the dispatcher until a fresh LoadAsync completes,
+        // so the loaded grid and empty status bar are settled before the
+        // RenderToPng snapshot — not the "Loading…" interim state.
+        private static Window CreateBomCompareWindow(StubAssemblyBomService bomService, StubInventreeClient client)
+        {
             var vm = new BomCompareViewModel(
                 client, bomService, PropertyMappingConfig.WithDefaults(), 42);
             var window = new BomCompareWindow(vm, "ASM-100", "Bracket Assembly", "BOM1", "B")

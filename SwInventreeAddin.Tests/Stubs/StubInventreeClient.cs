@@ -202,8 +202,8 @@ namespace SwInventreeAddin.Tests.Stubs
 
         public IReadOnlyList<InventreeBomLine> BomLinesToReturn { get; set; } = new List<InventreeBomLine>();
         public List<InventreeBomLine> CreatedBomLines { get; } = new List<InventreeBomLine>();
-        public List<(int Pk, decimal Qty, string Ref, string Note, bool Consumable, bool Optional)> UpdatedBomLines { get; }
-            = new List<(int, decimal, string, string, bool, bool)>();
+        public List<(int Pk, BomQuantity Qty, string Ref, string Note, bool Consumable, bool Optional)> UpdatedBomLines { get; }
+            = new List<(int, BomQuantity, string, string, bool, bool)>();
         public IReadOnlyList<InventreePart> PartsByIpnToReturn { get; set; } = new List<InventreePart>();
         public bool ThrowOnGetBom { get; set; }
         public bool ThrowOnCreateBom { get; set; }
@@ -215,23 +215,24 @@ namespace SwInventreeAddin.Tests.Stubs
             return Task.FromResult(BomLinesToReturn);
         }
 
-        public Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, decimal quantity,
+        public Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
         {
             if (ThrowOnCreateBom) throw new HttpRequestException("Stub: CreateBomLine failed");
-            CreatedBomLines.Add(new InventreeBomLine
+            var created = new InventreeBomLine
             {
                 SubPartPk = subPartPk,
-                Quantity = quantity,
                 Reference = reference,
                 Note = note,
                 Consumable = consumable,
                 Optional = optional,
-            });
+            };
+            quantity.CopyTo(created);
+            CreatedBomLines.Add(created);
             return Task.FromResult(CreatedBomLines.Count);
         }
 
-        public Task UpdateBomLineAsync(int bomLinePk, decimal quantity,
+        public Task UpdateBomLineAsync(int bomLinePk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional)
         {
             if (ThrowOnUpdateBom) throw new HttpRequestException("Stub: UpdateBomLine failed");
