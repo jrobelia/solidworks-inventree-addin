@@ -10,7 +10,7 @@ Check this first, so any re-registration is raised with the user at the start ra
 reg query "HKLM\SOFTWARE\Classes\CLSID\{7C3E9A2F-4B61-4D8F-A2E5-1F6C9B3D8E47}\InprocServer32" /s
 ```
 
-Check the `CodeBase` value. It must point to the QA worktree's (`qa.md` `## Where it runs`) `SwInventreeAddin\bin\Debug\net48\SwInventreeAddin.dll`. If it points to `C:\Program Files\SwInventreeAddin\SwInventreeAddin.DLL`, re-registration was skipped or failed.
+Check the `CodeBase` value. It must point to the QA worktree's (`qa.md` `## Where it runs`) `SwInventreeAddin\bin\Debug\net48\SwInventreeAddin.dll`. If it points to `C:\Program Files\SwInventreeAddin\SwInventreeAddin.DLL`, the installer ran since the last dev registration; if the key is missing, nothing is registered. Both need step 2.
 
 Ignore the `Assembly` version in the registry — it is the version that was registered at install time and does not need to match the current build.
 
@@ -28,14 +28,14 @@ Re-register only when:
 When re-registration is needed, tell the user now. It runs after the build (step 4), because `DevRegister.ps1` needs the built DLL. Run it as Administrator from the QA worktree root:
 
 ```powershell
-Start-Process PowerShell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File '$(Get-Location)\DevRegister.ps1'" -Verb RunAs -Wait
+Start-Process PowerShell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Get-Location)\DevRegister.ps1`"" -Verb RunAs -Wait
 ```
 
 Alternatively, the user may right-click `DevRegister.bat` and select **Run as administrator**.
 
 If this shell is not running as Administrator, the elevation prompt may not appear and the registry will not be updated. In that case, ask the user to run `DevRegister.bat` as Administrator manually.
 
-After registration, the user must restart SolidWorks.
+After registration, run step 1's query again to confirm the path. The user must restart SolidWorks.
 
 ## 3. Close SolidWorks
 
