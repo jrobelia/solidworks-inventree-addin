@@ -168,6 +168,9 @@ namespace SwInventreeAddin.Tests
         // upgrade have line breaks between tags, and a blank line there was typed.
         [TestCase("<ul><li><p>one</p></li><li><p>two</p></li></ul><p>after</p>", "one\ntwo\nafter")]
         [TestCase("<table><tbody><tr><th><p>Size</p></th><th><p>Qty</p></th></tr><tr><td><p>M3</p></td><td><p>4</p></td></tr></tbody></table>", "Size Qty\nM3 4")]
+        [TestCase("<ul>\n<li>one<ul>\n<li>sub</li>\n</ul>\n</li>\n<li>two</li>\n</ul>", "one\nsub\ntwo")]
+        [TestCase("<ul><li><p>one</p><ul><li><p>sub</p></li></ul></li></ul>", "one\nsub")]
+        [TestCase("<blockquote>Intro <b>bold</b>\n<ol><li>a</li></ol></blockquote>", "Intro bold\na")]
         [TestCase("<p>one</p><p></p><p>two</p>", "one\n\ntwo")]
         [TestCase("<p>one</p>\n<p>two</p>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<p>end</p>", "one\n\ntwo\na\nb\nend")]
         public async Task GetPartNotesAsync_NoteApiServer_BlockMarkup_KeepsOneLinePerBlock(string html, string expected)
