@@ -81,7 +81,7 @@ namespace SwInventreeAddin.Config
             new StringField(c => c.PkProperty,          (c, v) => c.PkProperty          = v, "InvenTree PK"),
             new StringField(c => c.BomColumnIpn,        (c, v) => c.BomColumnIpn        = v, "IPN, Part IPN, Internal Part Number, Part Number"),
             new StringField(c => c.BomColumnQty,        (c, v) => c.BomColumnQty        = v, "Qty, Quantity"),
-            new StringField(c => c.BomColumnReference,  (c, v) => c.BomColumnReference  = v, "Reference"),
+            new StringField(c => c.BomColumnReference,  (c, v) => c.BomColumnReference  = v, "Reference, Item No."),
             new StringField(c => c.BomColumnNote,       (c, v) => c.BomColumnNote       = v, "Note, Notes")
         };
 
