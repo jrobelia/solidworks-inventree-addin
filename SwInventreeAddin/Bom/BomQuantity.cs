@@ -36,8 +36,8 @@ namespace SwInventreeAddin.Bom
         /// <summary>The unit of the per-piece amount, inner spaces collapsed; empty when none was given.</summary>
         internal string AmountUnit { get; }
 
-        // What Display() shows per piece: the quantity on a plain line, the server's
-        // raw_amount (or its quantity when none), or the normalised Length cell.
+        // What Display() shows per piece: the quantity, or on a cut-length line the
+        // amount normalised, so "600mm" on one side reads like "600 mm" on the other.
         private string AmountText { get; }
 
         /// <summary>Number of pieces; 1 on a plain line.</summary>
@@ -88,7 +88,7 @@ namespace SwInventreeAddin.Bom
         /// compared against a cut-length row (<paramref name="asCutLength"/>), reads its
         /// per-piece amount from <c>raw_amount</c> (falling back to <c>quantity</c>) so
         /// the unit shows. Any other line reads as a plain <c>quantity</c>, exactly as
-        /// before piece counts existed. A piece count below 1 (servers older than 1.5.1
+        /// before piece counts existed. A piece count below 1 (servers older than 1.6.0
         /// do not send it) counts as 1.
         /// </summary>
         public static BomQuantity FromInventree(InventreeBomLine line, bool asCutLength)
@@ -98,7 +98,7 @@ namespace SwInventreeAddin.Bom
             if (!asCutLength && pieces == 1)
                 return Plain(line.Quantity);
             if (TryParseAmount(line.RawAmount, CultureInfo.InvariantCulture, out var value, out var unit))
-                return new BomQuantity(value, unit, line.RawAmount.Trim(), pieces, true);
+                return new BomQuantity(value, unit, FormatAmount(value, unit), pieces, true);
             return new BomQuantity(line.Quantity, string.Empty, line.Quantity.ToString("G29"), pieces, true);
         }
 

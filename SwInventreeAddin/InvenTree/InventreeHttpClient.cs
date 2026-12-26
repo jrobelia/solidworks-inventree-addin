@@ -19,7 +19,7 @@ namespace SwInventreeAddin.InvenTree
         /// </summary>
         internal const long MaxResponseContentBytes = 16L * 1024 * 1024;
 
-        /// <summary>InvenTree API version that added <c>piece_count</c> to BOM lines (InvenTree 1.5.1).</summary>
+        /// <summary>InvenTree API version that added <c>piece_count</c> to BOM lines (InvenTree 1.6.0).</summary>
         internal const int PieceCountApiVersion = 532;
 
         private readonly HttpClient _httpClient;
@@ -335,7 +335,7 @@ namespace SwInventreeAddin.InvenTree
                 ["optional"] = optional,
             };
             // A plain row pushed over a cut-length line must also drop its piece count,
-            // or the server keeps multiplying. Servers older than 1.5.1 ignore the field.
+            // or the server keeps multiplying. Servers older than 1.6.0 ignore the field.
             await AddQuantityAsync(payload, quantity, resetPieceCount: true).ConfigureAwait(false);
 
             using var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"/api/bom/{bomLinePk}/")
@@ -362,7 +362,7 @@ namespace SwInventreeAddin.InvenTree
             if (_apiVersion < PieceCountApiVersion)
                 throw new HttpRequestException(
                     $"This InvenTree server (API version {_apiVersion}) cannot store a piece count. "
-                    + "Cut-length BOM lines need InvenTree 1.5.1 or newer.");
+                    + "Cut-length BOM lines need InvenTree 1.6.0 or newer.");
 
             payload["raw_amount"] = quantity.RawAmount;
             payload["piece_count"] = quantity.PieceCount;

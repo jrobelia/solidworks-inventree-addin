@@ -153,7 +153,7 @@ namespace SwInventreeAddin.SolidWorks
                     case swLengthUnit_e.swFEET: return "ft";
                     case swLengthUnit_e.swMICRON: return "um";
                     case swLengthUnit_e.swNANOMETER: return "nm";
-                    case swLengthUnit_e.swMIL: return "mil";
+                    case swLengthUnit_e.swMIL: return "thou"; // InvenTree cannot convert "mil" to a length
                     default: return null;
                 }
             }

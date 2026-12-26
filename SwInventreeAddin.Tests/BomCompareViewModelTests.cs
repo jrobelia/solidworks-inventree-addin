@@ -1100,14 +1100,14 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
-        public async Task ItQty_CutLengthServerLine_ShowsPiecesTimesAmount()
+        public async Task ItQty_CutLengthServerLineWithoutSpace_ReadsLikeTheSwSide()
         {
             _client.BomLinesToReturn = new List<InventreeBomLine> { CutServerLine(100, 10, 4, "600mm") };
 
             var vm = CreateVm();
             await vm.LoadAsync();
 
-            Assert.That(vm.Lines[0].ItQty, Is.EqualTo("4 \u00d7 600mm"));
+            Assert.That(vm.Lines[0].ItQty, Is.EqualTo("4 \u00d7 600 mm"));
         }
 
         [Test]
