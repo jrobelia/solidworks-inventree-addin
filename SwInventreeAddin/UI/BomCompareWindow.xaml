@@ -621,6 +621,11 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{Binding StatusText}"
+                               ToolTip="{Binding StatusText}"
+                               TextWrapping="Wrap"
+                               TextTrimming="CharacterEllipsis"
+                               MaxHeight="60"
+                               Margin="0,0,8,0"
                                FontSize="11"
                                Foreground="{StaticResource BrushForeground}"
                                VerticalAlignment="Center"/>

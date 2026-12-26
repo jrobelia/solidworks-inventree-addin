@@ -116,6 +116,16 @@ namespace SwInventreeAddin.Tests.Capture
                     "The InvenTree revision will be updated to \"B\".",
                     "Push Revision")),
             new Entry("BomCompareWindow", "loaded", CreateBomCompareWindow),
+            // A refused Push is the longest text the footer shows; the fix it names comes last.
+            new Entry("BomCompareWindow", "push-refused", () =>
+            {
+                var window = CreateBomCompareWindow();
+                window.Loaded += (_, __) => ((BomCompareViewModel)window.DataContext).StatusText =
+                    "2 failed (SW-002 (InvenTree refused (403 Forbidden): the API token's user needs 'Bills of Material' permission to change BOM lines. "
+                    + "An InvenTree admin can grant it to the user's group.), SW-003 (InvenTree refused (403 Forbidden): the API token's user needs "
+                    + "'Bills of Material' permission to add BOM lines. An InvenTree admin can grant it to the user's group.))";
+                return window;
+            }),
             // Sort glyphs on the column headers — the sorted column shows a
             // direction triangle. Only the header's sort direction is set:
             // driving a real data sort mid first-layout fights the render
