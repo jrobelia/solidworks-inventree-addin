@@ -621,14 +621,25 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{Binding StatusText}"
-                               ToolTip="{Binding StatusText}"
                                TextWrapping="Wrap"
                                TextTrimming="CharacterEllipsis"
                                MaxHeight="60"
                                Margin="0,0,8,0"
                                FontSize="11"
                                Foreground="{StaticResource BrushForeground}"
-                               VerticalAlignment="Center"/>
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="ToolTip" Value="{Binding StatusText}"/>
+                                <Style.Triggers>
+                                    <!-- An empty status would show an empty tooltip box. -->
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="ToolTip" Value="{x:Null}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <Button Grid.Column="1"
                             IsEnabled="{Binding PushEnabled}"
                             Style="{StaticResource PrimaryButtonStyle}"
