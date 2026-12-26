@@ -21,7 +21,7 @@ Per ADR-0007, registration is one-time per DLL path. Rebuilding in place is cove
 If step 1's `CodeBase` is correct, skip to step 3.
 
 Re-register only when:
-- The `CodeBase` path is wrong,
+- The `CodeBase` path is wrong or missing,
 - The add-in fails to load in SolidWorks,
 - The user explicitly asks to re-register.
 
