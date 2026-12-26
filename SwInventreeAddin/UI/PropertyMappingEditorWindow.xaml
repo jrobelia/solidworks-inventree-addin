@@ -6,6 +6,7 @@
     Title="Property Field Mappings"
     Width="480"
     SizeToContent="Height"
+    MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height, Mode=OneTime}"
     ResizeMode="NoResize"
     WindowStartupLocation="Manual"
     ShowInTaskbar="False"
@@ -58,12 +59,21 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <StackPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
         <!-- Blue accent stripe -->
-        <Border Height="4" Background="{StaticResource BrushAccentBlue}" />
+        <Border Grid.Row="0" Height="4" Background="{StaticResource BrushAccentBlue}" />
 
-        <StackPanel Margin="16,14,16,16">
+        <!-- On a small or scaled screen the fields scroll, so Save stays in view. -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,14,16,0">
 
             <!-- Banded section header — the same chrome the Settings window's
                  sections use (3px accent stripe + grey band), inset within the
@@ -375,8 +385,11 @@
                          />
             </Grid>
 
+            </StackPanel>
+        </ScrollViewer>
+
             <!-- Status bar + buttons -->
-            <Grid Margin="0,12,0,0">
+        <Grid Grid.Row="2" Margin="16,12,16,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="8" />
@@ -413,7 +426,5 @@
                     </StackPanel>
                 </Button>
             </Grid>
-
-        </StackPanel>
-    </StackPanel>
+    </Grid>
 </Window>

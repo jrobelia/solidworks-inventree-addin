@@ -164,6 +164,20 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void Layout_ShorterThanTheFields_KeepsSaveInView()
+        {
+            const double shortHeight = 400;
+            var window = new PropertyMappingEditorWindow(new StubPropertyMappingProvider());
+            var content = (FrameworkElement)window.Content;
+
+            content.Measure(new Size(window.Width, shortHeight));
+            content.Arrange(new Rect(0, 0, window.Width, shortHeight));
+
+            var saveBottom = window.SaveButton.TranslatePoint(new Point(0, window.SaveButton.ActualHeight), content).Y;
+            Assert.That(saveBottom, Is.GreaterThan(0).And.LessThanOrEqualTo(shortHeight));
+        }
+
+        [Test]
         public void Body_HasNoSeparator_BandsAreTheSectionBreaks()
         {
             var window = new PropertyMappingEditorWindow(new StubPropertyMappingProvider());
