@@ -129,6 +129,14 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public void CategoryRow_Placeholder_IsTheHorizontalFolder()
+        {
+            var row = RenderCategoryRow(string.Empty);
+
+            Assert.That(row.Placeholder.Text, Is.EqualTo("\uF12B"));
+        }
+
+        [Test]
         public void CategoryRow_IconOrPlaceholder_NamesLineUp()
         {
             var withIcon = RenderCategoryRow("ti:package:outline");
