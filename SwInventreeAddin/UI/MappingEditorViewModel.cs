@@ -132,6 +132,12 @@ namespace SwInventreeAddin.UI
             }
         }
 
+        public string BomColumnLength
+        {
+            get => _draft.BomColumnLength ?? string.Empty;
+            set => SetDraftString(v => _draft.BomColumnLength = v, () => _draft.BomColumnLength, value);
+        }
+
         public string BomColumnReference
         {
             get => _draft.BomColumnReference ?? string.Empty;
@@ -154,6 +160,7 @@ namespace SwInventreeAddin.UI
 
         public string BomColumnIpnPlaceholder => DefaultConfig().BomColumnIpn!;
         public string BomColumnQtyPlaceholder => DefaultConfig().BomColumnQty!;
+        public string BomColumnLengthPlaceholder => DefaultConfig().BomColumnLength!;
         public string BomColumnReferencePlaceholder => DefaultConfig().BomColumnReference!;
         public string BomColumnNotePlaceholder => DefaultConfig().BomColumnNote!;
 
@@ -266,6 +273,7 @@ namespace SwInventreeAddin.UI
             {
                 ("IPN",       draft.BomColumnIpn),
                 ("Qty",       draft.BomColumnQty),
+                ("Length",    draft.BomColumnLength),
                 ("Reference", draft.BomColumnReference),
                 ("Note",      draft.BomColumnNote),
             };

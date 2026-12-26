@@ -435,7 +435,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="SW Qty" Width="64" IsReadOnly="True" SortMemberPath="SwQty">
+                            <DataGridTemplateColumn Header="SW Qty" Width="100" IsReadOnly="True" SortMemberPath="SwQty">
                                 <DataGridTemplateColumn.HeaderStyle>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource BomHeaderStyle}">
                                         <Setter Property="Background" Value="{StaticResource BrushBomColSw}"/>
@@ -537,7 +537,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Inv Qty"  Binding="{Binding ItQty}"       Width="64"  IsReadOnly="True"
+                            <DataGridTextColumn Header="Inv Qty"  Binding="{Binding ItQty}"       Width="100" IsReadOnly="True"
                                                 ElementStyle="{StaticResource BomQtyTextStyle}">
                                 <DataGridTextColumn.HeaderStyle>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource BomHeaderStyle}">

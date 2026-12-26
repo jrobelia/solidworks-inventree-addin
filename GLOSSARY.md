@@ -78,8 +78,12 @@ The **Property Mapping** setting that names the **SW Note** (default "SW Note"; 
 _Avoid_: note name, notes property (it is not a SolidWorks Document Property)
 
 **BOM Column Alias**:
-A comma-separated list of SolidWorks BOM column header names that the add-in treats as the same InvenTree BOM line item field (e.g. IPN, Qty, Reference, Note).
+A comma-separated list of SolidWorks BOM column header names that the add-in treats as the same InvenTree BOM line item field (e.g. IPN, Qty, Length, Reference, Note).
 _Avoid_: BOM column mapping, BOM header
+
+**Cut-Length Line**:
+A BOM line for stock cut to length, such as a weldment cut list row: the length of one piece times a number of pieces (`4 × 600 mm`). A SolidWorks BOM row is a cut-length line when its Length cell holds an amount; its Qty is then the piece count. InvenTree stores the length as the line's amount and the count as its piece count.
+_Avoid_: length row, stock line
 
 **BOM Diff State**:
 The per-line classification result of a BOM Compare: Match / New / Conflict / InvenTreeOnly / NoIpn / IpnNotFound / Ambiguous / IpnMismatch.

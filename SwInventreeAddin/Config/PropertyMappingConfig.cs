@@ -11,10 +11,13 @@ namespace SwInventreeAddin.Config
     /// </summary>
     public class PropertyMappingConfig
     {
-        /// <summary>Current schema version — bump when adding new required fields.</summary>
-        public const string CurrentSchemaVersion = "3";
+        /// <summary>
+        /// Current schema version — bump when adding a field that existing files should
+        /// review; an older file then reads as NeedsUpgrade until the editor saves it.
+        /// </summary>
+        public const string CurrentSchemaVersion = "4";
 
-        /// <summary>Schema version — bump when adding new required fields.</summary>
+        /// <summary>The file's schema version, compared with <see cref="CurrentSchemaVersion"/>.</summary>
         public string? SchemaVersion { get; set; }
 
         /// <summary>SW custom property that holds the InvenTree IPN.</summary>
@@ -57,6 +60,13 @@ namespace SwInventreeAddin.Config
         public string? BomColumnNote { get; set; }
 
         /// <summary>
+        /// Aliases for the per-piece Length column (a weldment cut list's LENGTH). A row
+        /// whose cell parses as an amount is cut-length: its Qty is the piece count.
+        /// Blank or no such column means every row is plain.
+        /// </summary>
+        public string? BomColumnLength { get; set; }
+
+        /// <summary>
         /// Round-trips top-level JSON properties that the current add-in does not recognise.
         /// Do not use directly; it is populated and read by the JSON serializer.
         /// </summary>
@@ -65,7 +75,7 @@ namespace SwInventreeAddin.Config
             = new Dictionary<string, JsonElement>();
 
         /// <summary>
-        /// Describes one of the 12 string fields and its built-in default so
+        /// Describes one string field and its built-in default so
         /// <see cref="WithDefaults"/>, <see cref="Normalized"/>, and
         /// <see cref="WithDefaults(PropertyMappingConfig?)"/> share the same map.
         /// </summary>
@@ -98,7 +108,8 @@ namespace SwInventreeAddin.Config
             new StringField(c => c.BomColumnIpn,        (c, v) => c.BomColumnIpn        = v, "IPN, Part IPN, Internal Part Number, Part Number"),
             new StringField(c => c.BomColumnQty,        (c, v) => c.BomColumnQty        = v, "Qty, Quantity"),
             new StringField(c => c.BomColumnReference,  (c, v) => c.BomColumnReference  = v, "Reference"),
-            new StringField(c => c.BomColumnNote,       (c, v) => c.BomColumnNote       = v, "Note, Notes")
+            new StringField(c => c.BomColumnNote,       (c, v) => c.BomColumnNote       = v, "Note, Notes"),
+            new StringField(c => c.BomColumnLength,     (c, v) => c.BomColumnLength     = v, "Length")
         };
 
         /// <summary>
