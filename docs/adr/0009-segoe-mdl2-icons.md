@@ -8,7 +8,7 @@ Key glyphs: E713 settings gear, E896 load, E76C push →, E76B apply ←, E74E s
 
 ## Amendment (#323): InvenTree category icons
 
-Category icons in the Create Part tree are InvenTree data, not add-in chrome, so they are drawn from InvenTree's own icon set. MDL2 stays the icon font for everything else, including the folder (E8B7) shown when a category has no usable icon.
+Category icons in the Create Part tree are InvenTree data, not add-in chrome, so they are drawn from InvenTree's own icon set. MDL2 stays the icon font for everything else, including the horizontal folder (F12B) shown when a category has no usable icon. The upright folder (E8B7) reads as a blank page at tree size.
 
 - `SwInventreeAddin/Resources/Tabler/` holds `tabler-icons.ttf` and `icons.json`, unmodified from InvenTree's `src/backend/InvenTree/InvenTree/static/tabler-icons/`. To pick up icons added by a newer InvenTree, replace both files together.
 - Icons are drawn as shapes from the font's outlines, not as text: about a third sit on Arabic, combining or zero-width code points, which WPF text layout reshapes or hides.

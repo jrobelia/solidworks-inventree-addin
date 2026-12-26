@@ -194,7 +194,7 @@
                                             </Canvas>
                                         </Viewbox>
                                         <TextBlock x:Name="CategoryIconPlaceholder"
-                                                   Text="&#xE8B7;"
+                                                   Text="&#xF12B;"
                                                    FontFamily="Segoe MDL2 Assets"
                                                    FontSize="12"
                                                    HorizontalAlignment="Center"
