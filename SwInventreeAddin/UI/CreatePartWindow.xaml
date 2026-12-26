@@ -183,10 +183,10 @@
                                           VerticalAlignment="Center"
                                           Margin="0,0,5,0">
                                         <Viewbox>
-                                            <!-- Tabler's 24-unit design grid; the clip holds in the
+                                            <!-- The icons' design grid; the clip holds in the
                                                  few icons whose font outline strays outside it. -->
-                                            <Canvas Width="24"
-                                                    Height="24"
+                                            <Canvas Width="{x:Static ui:CategoryIconConverter.GridSize}"
+                                                    Height="{x:Static ui:CategoryIconConverter.GridSize}"
                                                     ClipToBounds="True">
                                                 <Path x:Name="CategoryIcon"
                                                       Data="{Binding Category.Icon, Converter={StaticResource CategoryIconToGeometry}}"

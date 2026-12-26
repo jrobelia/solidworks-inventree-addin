@@ -12,15 +12,13 @@ namespace SwInventreeAddin.UI
     /// placeholder (folder glyph) to be shown instead.
     /// </summary>
     /// <remarks>
-    /// An outline rather than text: about a third of the Tabler icons sit on
-    /// Arabic, combining-mark or zero-width code points, which WPF text layout
-    /// reshapes or hides.
+    /// An outline rather than text, for the reason ADR-0009's #323 amendment gives.
     /// </remarks>
     [ValueConversion(typeof(string), typeof(Geometry))]
     public class CategoryIconConverter : IValueConverter
     {
         /// <summary>Side of the square, in units, that Tabler icons are designed on.</summary>
-        internal const double GridSize = 24;
+        public const double GridSize = 24;
 
         // The font's design square runs from 0.1 em below the baseline to 0.9 em
         // above it. GlyphTypeface.Baseline is unusable here: one oversized glyph
@@ -31,38 +29,47 @@ namespace SwInventreeAddin.UI
             "pack://application:,,,/SwInventreeAddin;component/Resources/Tabler/tabler-icons.ttf");
 
         private readonly TablerIconTable _icons = new TablerIconTable();
-        private readonly Lazy<GlyphTypeface?> _font = new Lazy<GlyphTypeface?>(LoadFont);
+        private readonly Lazy<GlyphTypeface> _font;
+
+        public CategoryIconConverter()
+            : this(() => new GlyphTypeface(FontUri))
+        {
+        }
+
+        internal CategoryIconConverter(Func<GlyphTypeface> loadFont)
+        {
+            _font = new Lazy<GlyphTypeface>(loadFont);
+        }
 
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             var codePoint = _icons.FindCodePoint(value as string);
-            if (codePoint == null
-                || _font.Value == null
-                || !_font.Value.CharacterToGlyphMap.TryGetValue(codePoint.Value, out var glyph))
+            if (codePoint == null)
                 return null;
 
-            var outline = _font.Value.GetGlyphOutline(glyph, GridSize, GridSize).Clone();
-            outline.Transform = new TranslateTransform(0, BaselineFromTop);
-            outline.Freeze();
-            return outline;
-        }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => throw new NotSupportedException();
-
-        private static GlyphTypeface? LoadFont()
-        {
             try
             {
-                return new GlyphTypeface(FontUri);
+                return DrawOutline(_font.Value, codePoint.Value);
             }
             catch
             {
                 // Windows policy can block fonts that are not installed. A throw here
                 // would surface in WPF layout and take the SolidWorks host down over
-                // a decoration, so every row shows the placeholder instead.
+                // a decoration, so the row shows the placeholder instead.
                 return null;
             }
+        }
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+            => throw new NotSupportedException();
+
+        private static Geometry DrawOutline(GlyphTypeface font, int codePoint)
+        {
+            var glyph = font.CharacterToGlyphMap[codePoint];
+            var outline = font.GetGlyphOutline(glyph, GridSize, GridSize).Clone();
+            outline.Transform = new TranslateTransform(0, BaselineFromTop);
+            outline.Freeze();
+            return outline;
         }
     }
 }

@@ -129,19 +129,19 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
-        public void CategoryRow_IconOrPlaceholder_SameHeightAndNamePosition()
+        public void CategoryRow_IconOrPlaceholder_NamesLineUp()
         {
             var withIcon = RenderCategoryRow("ti:package:outline");
             var withoutIcon = RenderCategoryRow(string.Empty);
 
             Assert.That(withIcon.NameOffset, Is.EqualTo(withoutIcon.NameOffset));
-            Assert.That(withIcon.Height, Is.EqualTo(withoutIcon.Height));
         }
 
-        [Test]
-        public void CategoryRow_WithIcon_NoTallerThanItsName()
+        [TestCase("ti:package:outline")]
+        [TestCase("")]
+        public void CategoryRow_IconOrPlaceholder_NoTallerThanItsName(string icon)
         {
-            var row = RenderCategoryRow("ti:package:outline");
+            var row = RenderCategoryRow(icon);
 
             Assert.That(row.Height, Is.EqualTo(row.Name.ActualHeight));
         }

@@ -298,7 +298,7 @@ namespace SwInventreeAddin.Tests.Capture
                     // point, an Arabic-block code point, none, and unknown.
                     new InventreeCategory { Pk = 1, Name = "Mechanical", HasChildren = true, Icon = "ti:settings:outline" },
                     new InventreeCategory { Pk = 2, Name = "Electronics", Icon = "ti:cpu:outline" },
-                    new InventreeCategory { Pk = 3, Name = "Fasteners", Icon = "ti:bolt:filled" },
+                    new InventreeCategory { Pk = 3, Name = "Fasteners", Icon = "ti:hexagon:filled" },
                     new InventreeCategory { Pk = 4, Name = "Labels", Icon = "ti:align-right-2:outline" },
                     new InventreeCategory { Pk = 5, Name = "Optics", Icon = "ti:binoculars:outline" },
                     new InventreeCategory { Pk = 6, Name = "No icon set" },
