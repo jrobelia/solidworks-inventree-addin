@@ -118,6 +118,20 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task LoadRootCategoriesAsync_CategoryWithIcon_NodeCarriesIcon()
+        {
+            _client.CategoriesToReturn = new List<InventreeCategory>
+            {
+                new InventreeCategory { Pk = 7, Name = "Resistors", Icon = "ti:package:outline" },
+            };
+
+            var vm = CreateVm();
+            await vm.LoadRootCategoriesAsync();
+
+            Assert.That(vm.RootCategories[0].Category.Icon, Is.EqualTo("ti:package:outline"));
+        }
+
+        [Test]
         public async Task LoadRootCategoriesAsync_OnError_SetsStatusText()
         {
             _client.ThrowOnGetCategories = true;
@@ -186,6 +200,21 @@ namespace SwInventreeAddin.Tests
             Assert.That(node.Children[0]!.Category.Name, Is.EqualTo("SMD"));
             Assert.That(node.IsLoading, Is.False);
             Assert.That(changes, Is.EqualTo(1), "LoadChildrenAsync should refresh Children with a single CollectionChanged/Reset.");
+        }
+
+        [Test]
+        public async Task LoadChildrenAsync_ChildWithIcon_NodeCarriesIcon()
+        {
+            _client.CategoriesToReturn = new List<InventreeCategory>
+            {
+                new InventreeCategory { Pk = 10, Name = "SMD", Icon = "ti:cpu:outline" },
+            };
+            var node = new CategoryNode(new InventreeCategory { Pk = 7, Name = "Resistors", HasChildren = true });
+
+            var vm = CreateVm();
+            await vm.LoadChildrenAsync(node);
+
+            Assert.That(node.Children[0]!.Category.Icon, Is.EqualTo("ti:cpu:outline"));
         }
 
         [Test]

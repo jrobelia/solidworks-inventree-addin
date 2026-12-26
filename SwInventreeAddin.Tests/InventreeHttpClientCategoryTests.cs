@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -89,6 +90,32 @@ namespace SwInventreeAddin.Tests
             var handler = new StubHttpMessageHandler(HttpStatusCode.InternalServerError, "error");
             Assert.ThrowsAsync<HttpRequestException>(() =>
                 CreateClient(handler).GetCategoriesAsync(null));
+        }
+
+        [Test]
+        public async Task GetCategoriesAsync_IconPresent_ReturnsIcon()
+        {
+            var cats = await FetchCategoryWithField(@",""icon"":""ti:package:outline""");
+
+            Assert.That(cats[0].Icon, Is.EqualTo("ti:package:outline"));
+        }
+
+        [TestCase("", TestName = "GetCategoriesAsync_IconAbsent_ReturnsBlankIcon")]
+        [TestCase(@",""icon"":""""", TestName = "GetCategoriesAsync_IconBlank_ReturnsBlankIcon")]
+        [TestCase(@",""icon"":null", TestName = "GetCategoriesAsync_IconNull_ReturnsBlankIcon")]
+        [TestCase(@",""icon"":42", TestName = "GetCategoriesAsync_IconNotText_ReturnsBlankIcon")]
+        public async Task GetCategoriesAsync_NoUsableIcon_ReturnsBlankIcon(string iconField)
+        {
+            var cats = await FetchCategoryWithField(iconField);
+
+            Assert.That(cats[0].Icon, Is.Empty);
+        }
+
+        private static Task<IReadOnlyList<InventreeCategory>> FetchCategoryWithField(string field)
+        {
+            var json = @"{""count"":1,""results"":[{""pk"":7,""name"":""Resistors"",""parent"":null,""subcategories"":0"
+                + field + "}]}";
+            return CreateClient(new StubHttpMessageHandler(HttpStatusCode.OK, json)).GetCategoriesAsync(null);
         }
 
         // ── CreatePartAsync ─────────────────────────────────────────────────────
