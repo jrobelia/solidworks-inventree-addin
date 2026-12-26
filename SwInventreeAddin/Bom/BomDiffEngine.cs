@@ -110,9 +110,9 @@ namespace SwInventreeAddin.Bom
         /// a line of the same per-piece amount. When exactly one row and one InvenTree
         /// line are left for a sub-part, they pair too, so a changed count or length
         /// shows as Conflict. Anything else stays unpaired: the row reads New and the
-        /// InvenTree lines read InvenTreeOnly — never a silent merge. Rows whose IPN
-        /// disagrees with the server pair last, so a copy that kept another part's PK
-        /// cannot take that part's line and turn the real row into New.
+        /// InvenTree lines read InvenTreeOnly — never a silent merge. A row whose IPN
+        /// disagrees with the server (a copy that kept another part's PK) pairs only
+        /// when every real row has a line, so it cannot take or hide a line they need.
         /// </summary>
         private static HashSet<InventreeBomLine> PairWithServerLines(
             List<BomDiffLine> resolved, List<InventreeBomLine> itLines)
@@ -125,7 +125,8 @@ namespace SwInventreeAddin.Bom
                 string? serverIpn = open.FirstOrDefault()?.SubPartIpn;
                 var byMismatch = group.ToLookup(l => HasIpnMismatch(l.SwLine!, serverIpn));
                 PairRows(byMismatch[false].ToList(), open, paired);
-                PairRows(byMismatch[true].ToList(), open, paired);
+                if (byMismatch[false].All(l => l.ItLine != null))
+                    PairRows(byMismatch[true].ToList(), open, paired);
             }
             return paired;
         }
