@@ -35,7 +35,7 @@ namespace SwInventreeAddin.InvenTree
         /// <summary>Creates a new BOM line. Returns the server-assigned line PK.
         /// A cut-length <paramref name="quantity"/> writes <c>raw_amount</c> and <c>piece_count</c>
         /// and throws <see cref="System.Net.Http.HttpRequestException"/> before writing anything
-        /// when the server is older than InvenTree 1.5.1, which would drop the piece count.</summary>
+        /// when the server is older than InvenTree 1.6.0, which would drop the piece count.</summary>
         Task<int> CreateBomLineAsync(int assemblyPk, int subPartPk, BomQuantity quantity,
             string reference, string note, bool consumable, bool optional);
 
