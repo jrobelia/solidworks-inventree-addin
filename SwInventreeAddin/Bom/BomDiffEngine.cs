@@ -14,6 +14,11 @@ namespace SwInventreeAddin.Bom
         private static bool SameIpn(string left, string right) =>
             string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 
+        // A stamped InvenTree Part PK is the row identity, so an IPN that disagrees with
+        // that part's server IPN marks a wrong link (often a copied file).
+        private static bool HasIpnMismatch(SwBomLine sw, string? serverIpn) =>
+            sw.SubPartPk > 0 && serverIpn != null && !SameIpn(sw.Ipn, serverIpn);
+
         public static IReadOnlyList<BomDiffLine> Diff(
             IEnumerable<SwBomLine> swLines,
             IEnumerable<InventreeBomLine> itLines,
@@ -105,7 +110,9 @@ namespace SwInventreeAddin.Bom
         /// a line of the same per-piece amount. When exactly one row and one InvenTree
         /// line are left for a sub-part, they pair too, so a changed count or length
         /// shows as Conflict. Anything else stays unpaired: the row reads New and the
-        /// InvenTree lines read InvenTreeOnly — never a silent merge.
+        /// InvenTree lines read InvenTreeOnly — never a silent merge. Rows whose IPN
+        /// disagrees with the server pair last, so a copy that kept another part's PK
+        /// cannot take that part's line and turn the real row into New.
         /// </summary>
         private static HashSet<InventreeBomLine> PairWithServerLines(
             List<BomDiffLine> resolved, List<InventreeBomLine> itLines)
@@ -115,18 +122,28 @@ namespace SwInventreeAddin.Bom
             {
                 var open = itLines.Where(it => it.SubPartPk == group.Key).ToList();
 
-                var readable = group.Where(l => l.SwLine!.IsQuantityReadable).ToList();
-                PairWhere(readable, open, paired, (wanted, it) => wanted.SameAs(it));
-                PairWhere(readable, open, paired, (wanted, it) => wanted.SameAmount(it));
-
-                var leftRows = group.Where(l => l.ItLine == null).ToList();
-                if (leftRows.Count == 1 && open.Count == 1)
-                {
-                    leftRows[0].ItLine = open[0];
-                    paired.Add(open[0]);
-                }
+                string? serverIpn = open.FirstOrDefault()?.SubPartIpn;
+                var byMismatch = group.ToLookup(l => HasIpnMismatch(l.SwLine!, serverIpn));
+                PairRows(byMismatch[false].ToList(), open, paired);
+                PairRows(byMismatch[true].ToList(), open, paired);
             }
             return paired;
+        }
+
+        private static void PairRows(
+            List<BomDiffLine> rows, List<InventreeBomLine> open, HashSet<InventreeBomLine> paired)
+        {
+            var readable = rows.Where(l => l.SwLine!.IsQuantityReadable).ToList();
+            PairWhere(readable, open, paired, (wanted, it) => wanted.SameAs(it));
+            PairWhere(readable, open, paired, (wanted, it) => wanted.SameAmount(it));
+
+            var leftRows = rows.Where(l => l.ItLine == null).ToList();
+            if (leftRows.Count == 1 && open.Count == 1)
+            {
+                leftRows[0].ItLine = open[0];
+                paired.Add(open[0]);
+                open.Clear();
+            }
         }
 
         private static void PairWhere(
@@ -160,10 +177,8 @@ namespace SwInventreeAddin.Bom
             string pairedDisplayIpn = itLine != null && !string.IsNullOrEmpty(itLine.SubPartIpn)
                 ? itLine.SubPartIpn : sw.Ipn;
 
-            // A stamped InvenTree Part PK is the row identity. When that
-            // part's server IPN disagrees with the SolidWorks IPN, the row
-            // must stop before quantity parsing or push eligibility.
-            if (sw.SubPartPk > 0 && serverIpn != null && !SameIpn(sw.Ipn, serverIpn))
+            // A mismatched row must stop before quantity parsing or push eligibility.
+            if (HasIpnMismatch(sw, serverIpn))
             {
                 line.State = BomDiffState.IpnMismatch;
                 line.DisplayIpn = pairedDisplayIpn;

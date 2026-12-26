@@ -440,6 +440,30 @@ namespace SwInventreeAddin.Tests
             Assert.That(result[0].State, Is.EqualTo(BomDiffState.IpnMismatch));
         }
 
+        [Test]
+        public void Diff_CopyWithStalePkListedFirst_LeavesTheLineToTheRealRow()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("COPY", qty: 1, pk: 10), SwLine("REAL", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 1, ipn: "REAL") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result.Select(l => l.State),
+                Is.EqualTo(new[] { BomDiffState.IpnMismatch, BomDiffState.Match }));
+        }
+
+        [Test]
+        public void Diff_CopyWithStalePkMatchingTheOldQuantity_LeavesTheChangedRealRowAsConflict()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("REAL", qty: 3, pk: 10), SwLine("COPY", qty: 2, pk: 10) },
+                new[] { ItLine(10, qty: 2, ipn: "REAL") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result.Select(l => l.State),
+                Is.EqualTo(new[] { BomDiffState.Conflict, BomDiffState.IpnMismatch }));
+        }
+
         // ── Cut-length lines (#393) ───────────────────────────────────────────
 
         private static SwBomLine CutSwLine(int pk, int pieces, string amount) =>
