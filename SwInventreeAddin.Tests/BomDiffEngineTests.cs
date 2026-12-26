@@ -464,6 +464,32 @@ namespace SwInventreeAddin.Tests
                 Is.EqualTo(new[] { BomDiffState.Conflict, BomDiffState.IpnMismatch }));
         }
 
+        [Test]
+        public void Diff_CopyWithStalePkBesideTwoUnpairedRealRows_LeavesTheLineInvenTreeOnly()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("REAL", qty: 2, pk: 10), SwLine("REAL", qty: 3, pk: 10), SwLine("COPY", qty: 1, pk: 10) },
+                new[] { ItLine(10, qty: 5, ipn: "REAL") },
+                NoLookups, NoServerIpns);
+
+            Assert.That(result.Select(l => l.State), Is.EqualTo(new[]
+            {
+                BomDiffState.New, BomDiffState.New, BomDiffState.IpnMismatch, BomDiffState.InvenTreeOnly,
+            }));
+        }
+
+        [Test]
+        public void Diff_CopyWithStalePkBesideRealRowFoundByIpn_LeavesTheLineToTheRealRow()
+        {
+            var result = BomDiffEngine.Diff(
+                new[] { SwLine("COPY", qty: 1, pk: 10), SwLine("REAL", qty: 1) },
+                new[] { ItLine(10, qty: 1, ipn: "REAL") },
+                Lookup("REAL", 10), NoServerIpns);
+
+            Assert.That(result.Select(l => l.State),
+                Is.EqualTo(new[] { BomDiffState.IpnMismatch, BomDiffState.Match }));
+        }
+
         // ── Cut-length lines (#393) ───────────────────────────────────────────
 
         private static SwBomLine CutSwLine(int pk, int pieces, string amount) =>
