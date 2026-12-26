@@ -168,7 +168,7 @@ namespace SwInventreeAddin.Tests
 
             var ex = Assert.ThrowsAsync<HttpRequestException>(() => client.GetBomAsync(42));
 
-            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to view BOM lines"));
         }
 
         [Test]
@@ -181,7 +181,7 @@ namespace SwInventreeAddin.Tests
             var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
                 client.CreateBomLineAsync(42, 10, 1m, "", "", false, false));
 
-            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to add BOM lines"));
         }
 
         [Test]
@@ -193,7 +193,7 @@ namespace SwInventreeAddin.Tests
             var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
                 client.UpdateBomLineAsync(5, 1m, "", "", false, false));
 
-            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission"));
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to change BOM lines"));
         }
 
         // ── UpdateBomLineAsync ─────────────────────────────────────────────────

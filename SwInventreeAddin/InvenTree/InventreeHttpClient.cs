@@ -232,7 +232,7 @@ namespace SwInventreeAddin.InvenTree
             using var req = new HttpRequestMessage(HttpMethod.Get,
                 $"/api/bom/?part={assemblyPk}&limit=0&substitutes=true");
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            ThrowIfBomForbidden(response);
+            ThrowIfBomForbidden(response, "view BOM lines");
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -304,7 +304,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            ThrowIfBomForbidden(response);
+            ThrowIfBomForbidden(response, "add BOM lines");
             if (!response.IsSuccessStatusCode)
             {
                 var detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -334,7 +334,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            ThrowIfBomForbidden(response);
+            ThrowIfBomForbidden(response, "change BOM lines");
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -391,16 +391,16 @@ namespace SwInventreeAddin.InvenTree
         }
 
         /// <summary>
-        /// InvenTree 1.3.3 (API v481) moved BOM access out of the Parts role into
-        /// its own ruleset, and no migration grants it — a token that read BOMs
-        /// before the upgrade gets 403 after it.
+        /// InvenTree 1.4.0 (API v481) gave BOMs their own ruleset, "Bills of Material",
+        /// and no migration grants it. Viewing, adding and changing are separate grants,
+        /// so the message names the one that was refused.
         /// </summary>
-        private static void ThrowIfBomForbidden(HttpResponseMessage response)
+        private static void ThrowIfBomForbidden(HttpResponseMessage response, string action)
         {
             if (response.StatusCode != System.Net.HttpStatusCode.Forbidden) return;
             throw new HttpRequestException(
-                "InvenTree refused access to BOM data (403 Forbidden). The API token's user lacks the " +
-                "'Bills of Material' permission — an InvenTree admin can grant it to the user's group.");
+                $"InvenTree refused (403 Forbidden): the API token's user needs 'Bills of Material' permission to {action}. " +
+                "An InvenTree admin can grant it to the user's group.");
         }
 
         private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>
