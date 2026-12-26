@@ -2,7 +2,7 @@
 
 ## Context
 
-InvenTree API v537 (2026-08-31, shipped in 1.5.x and present in 1.7.3) removed
+InvenTree API v537 (2026-08-31, first released in 1.6.0) removed
 the `notes` field from Part and moved notes to generic Note objects at
 `/api/note/`. A part can now carry many notes. Server migration `common.0051`
 converted each legacy `notes` value from markdown to sanitised HTML and stored

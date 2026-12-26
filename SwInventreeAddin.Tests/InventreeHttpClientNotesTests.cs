@@ -164,6 +164,21 @@ namespace SwInventreeAddin.Tests
             Assert.That(notes, Is.EqualTo("Finish\nAnodise & seal\nRa < 1.6\nBlack"));
         }
 
+        // The web editor wraps item and cell text in <p>; notes converted by the server
+        // upgrade have line breaks between tags, and a blank line there was typed.
+        [TestCase("<ul><li><p>one</p></li><li><p>two</p></li></ul><p>after</p>", "one\ntwo\nafter")]
+        [TestCase("<table><tbody><tr><th><p>Size</p></th><th><p>Qty</p></th></tr><tr><td><p>M3</p></td><td><p>4</p></td></tr></tbody></table>", "Size Qty\nM3 4")]
+        [TestCase("<p>one</p><p></p><p>two</p>", "one\n\ntwo")]
+        [TestCase("<p>one</p>\n<p>two</p>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<p>end</p>", "one\n\ntwo\na\nb\nend")]
+        public async Task GetPartNotesAsync_NoteApiServer_BlockMarkup_KeepsOneLinePerBlock(string html, string expected)
+        {
+            _server.AddNote(PartPk, Title, html);
+
+            var notes = await CreateClient().GetPartNotesAsync(PartPk);
+
+            Assert.That(notes, Is.EqualTo(expected));
+        }
+
         [Test]
         public void GetPartNotesAsync_NoteApiServer_NoteListFails_Throws()
         {

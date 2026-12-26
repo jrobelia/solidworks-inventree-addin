@@ -17,8 +17,17 @@ namespace SwInventreeAddin.InvenTree
         private static readonly Regex LineBreak =
             new Regex(@"<br\s*/?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        // Line breaks around list and table tags are layout of the HTML, not text.
+        private static readonly Regex ListAndTableTag =
+            new Regex(@"\s*(</?(ul|ol|li|table|thead|tbody|tr|td|th)\b[^>]*>)\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // The web editor wraps cell and list item text in a paragraph. A cell's end
+        // separates words; blocks closing together ("</p></li>") end one line, not two.
+        private static readonly Regex CellEnd =
+            new Regex(@"(</p\s*>)?</t[dh]\s*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private static readonly Regex BlockEnd =
-            new Regex(@"</(p|div|li|h[1-6]|tr|pre|blockquote)\s*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            new Regex(@"(</(p|div|li|ul|ol|h[1-6]|tr|pre|blockquote)\s*>)+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex AnyTag =
             new Regex(@"<[^>]*>", RegexOptions.Compiled);
@@ -29,6 +38,8 @@ namespace SwInventreeAddin.InvenTree
 
             var text = html.Replace("\r\n", "\n");
             text = LineBreak.Replace(text, "\n");
+            text = ListAndTableTag.Replace(text, "$1");
+            text = CellEnd.Replace(text, " ");
             text = BlockEnd.Replace(text, "\n");
             text = AnyTag.Replace(text, string.Empty);
             text = WebUtility.HtmlDecode(text);
