@@ -232,7 +232,7 @@ namespace SwInventreeAddin.UI
                 {
                     var diff = BomDiffEngine.Diff(swLines, itLines, lookup, serverIpnByPk);
                     RebindLines(diff);
-                    UpdateSubstitutesWarning(itLines);
+                    UpdateSubstitutesWarning();
                     loaded = diff.Count;
                     StatusText = BuildStateSummary();
                     if (!string.IsNullOrEmpty(_sortColumn)) ApplySort();
@@ -349,8 +349,6 @@ namespace SwInventreeAddin.UI
             // Update pushed rows in-place, preferring the server BOM pulled after Push.
             RunOnUiThread(() =>
             {
-                if (refreshedLines != null) UpdateSubstitutesWarning(refreshedLines);
-
                 foreach (var vm in succeededVms)
                 {
                     var sw = vm.DiffLine.SwLine!;
@@ -391,6 +389,7 @@ namespace SwInventreeAddin.UI
                     vm.DiffLine.State = BomDiffState.Match;
                     vm.NotifyStateChanged();
                 }
+                UpdateSubstitutesWarning();
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PushEnabled)));
 
                 IsPushing = false;
@@ -461,8 +460,10 @@ namespace SwInventreeAddin.UI
             return result;
         }
 
-        private void UpdateSubstitutesWarning(IReadOnlyList<InventreeBomLine> serverLines) =>
-            SubstitutesWarning = serverLines.Any(l => l.SubstitutesOmitted)
+        // Reads the rows on screen, not the latest server reply: a Push refreshes only
+        // the pushed rows, and the others keep what the load returned.
+        private void UpdateSubstitutesWarning() =>
+            SubstitutesWarning = Lines.Any(l => l.DiffLine.ItLine?.SubstitutesOmitted == true)
                 ? "Substitute parts can't be shown: the API token's user needs 'Bills of Material' permission to view them. "
                   + "An InvenTree admin can grant it to the user's group."
                 : string.Empty;

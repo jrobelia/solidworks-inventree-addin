@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -296,7 +295,7 @@ namespace SwInventreeAddin.Tests.Capture
             };
             window.Loaded += (_, __) =>
             {
-                PumpUntilComplete(vm.LoadAsync());
+                DispatcherPump.UntilComplete(vm.LoadAsync());
                 window.Left = WindowCentering.HiddenLeft;
                 window.Top = WindowCentering.HiddenTop;
             };
@@ -323,21 +322,6 @@ namespace SwInventreeAddin.Tests.Capture
             var window = new CreatePartWindow();
             window.Initialise(vm);
             return window;
-        }
-
-        /// <summary>
-        /// Pumps the dispatcher until <paramref name="task"/> finishes, then
-        /// rethrows any fault. LoadAsync marshals its collection updates through
-        /// SynchronizationContext.Send — a nested frame delivers them while the
-        /// caller stays on the UI thread, so the surface is settled before the
-        /// capture snapshot.
-        /// </summary>
-        private static void PumpUntilComplete(Task task)
-        {
-            var frame = new DispatcherFrame();
-            _ = task.ContinueWith(_ => frame.Continue = false);
-            Dispatcher.PushFrame(frame);
-            task.GetAwaiter().GetResult();
         }
 
         private static Window CreateTaskPaneWindowWithConnectionFailure()
