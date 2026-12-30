@@ -187,10 +187,12 @@ namespace SwInventreeAddin.Tests.Capture
             var window = entry.Create();
             try
             {
+                // Pumping an activated window snaps it back onto a monitor.
+                window.ShowActivated = false;
                 window.Show();
                 window.UpdateLayout();
-                // A DataGrid widens its star columns in a deferred layout step.
-                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                // A DataGrid widens its star columns in a deferred step, then redraws.
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
 
                 var rect = HiddenTestWindow.GetRect(new WindowInteropHelper(window).Handle);
                 Assert.That(HiddenTestWindow.IsOnScreen(rect), Is.False,
