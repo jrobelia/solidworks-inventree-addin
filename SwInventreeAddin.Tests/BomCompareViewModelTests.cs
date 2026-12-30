@@ -325,6 +325,30 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task LoadAsync_SubstitutesOmitted_WarnsWithThePermissionToGrant()
+        {
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { SubPartPk = 10, Quantity = 1, SubstitutesOmitted = true } };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.SubstitutesWarning, Does.Contain("'Bills of Material' permission"));
+        }
+
+        [Test]
+        public async Task LoadAsync_SubstitutesSent_HasNoWarning()
+        {
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { SubPartPk = 10, Quantity = 1 } };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.SubstitutesWarning, Is.Empty);
+        }
+
+        [Test]
         public async Task LoadAsync_UnparsedQuantityRow_IsAmbiguousAndNotCheckable()
         {
             _bomService.LinesToReturn.Add(new SwBomLine

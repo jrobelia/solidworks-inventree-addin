@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using NUnit.Framework;
@@ -82,6 +83,25 @@ namespace SwInventreeAddin.Tests
             }));
         }
 
+        [TestCase(true, Visibility.Visible)]
+        [TestCase(false, Visibility.Collapsed)]
+        public void Load_SubstitutesWarningBar_ShowsOnlyWhenInvenTreeWithholdsThem(
+            bool omitted, Visibility expected)
+        {
+            var client = new StubInventreeClient
+            {
+                BomLinesToReturn = new List<Bom.InventreeBomLine>
+                    { new Bom.InventreeBomLine { SubPartPk = 10, Quantity = 1, SubstitutesOmitted = omitted } },
+            };
+            var vm = new BomCompareViewModel(client, new StubAssemblyBomService(),
+                PropertyMappingConfig.WithDefaults(), 1, "inventree");
+            var window = new BomCompareWindow(vm, "TEST-001", "Test Assembly");
+
+            PumpUntilComplete(vm.LoadAsync());
+
+            Assert.That(window.SubstitutesWarningBar.Visibility, Is.EqualTo(expected));
+        }
+
         [Test, Timeout(10000)]
         public void ShowDialog_CentersOnOwnerWindow()
         {
@@ -102,6 +122,15 @@ namespace SwInventreeAddin.Tests
 
             dialog.ShowDialog();
             wait.GetAwaiter().GetResult();
+        }
+
+        // The load finishes off-thread and marshals its result back to this dispatcher.
+        private static void PumpUntilComplete(Task task)
+        {
+            var frame = new DispatcherFrame();
+            _ = task.ContinueWith(_ => frame.Continue = false);
+            Dispatcher.PushFrame(frame);
+            task.GetAwaiter().GetResult();
         }
     }
 }

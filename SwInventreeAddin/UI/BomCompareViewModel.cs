@@ -149,11 +149,23 @@ namespace SwInventreeAddin.UI
         // ── State ────────────────────────────────────────────────────────────
 
         private string _statusText = string.Empty;
+        private string _substitutesWarning = string.Empty;
         private bool _isPushing;
         private string _sortColumn = string.Empty;
         private bool _sortAscending = true;
 
         public string StatusText { get => _statusText; set => Set(ref _statusText, value); }
+
+        /// <summary>
+        /// Why the Substitute Parts column cannot be trusted; empty when it can.
+        /// Kept apart from StatusText so a Push result does not replace it.
+        /// </summary>
+        public string SubstitutesWarning
+        {
+            get => _substitutesWarning;
+            private set => Set(ref _substitutesWarning, value);
+        }
+
         public bool IsPushing
         {
             get => _isPushing;
@@ -220,6 +232,7 @@ namespace SwInventreeAddin.UI
                 {
                     var diff = BomDiffEngine.Diff(swLines, itLines, lookup, serverIpnByPk);
                     RebindLines(diff);
+                    UpdateSubstitutesWarning(itLines);
                     loaded = diff.Count;
                     StatusText = BuildStateSummary();
                     if (!string.IsNullOrEmpty(_sortColumn)) ApplySort();
@@ -336,6 +349,8 @@ namespace SwInventreeAddin.UI
             // Update pushed rows in-place, preferring the server BOM pulled after Push.
             RunOnUiThread(() =>
             {
+                if (refreshedLines != null) UpdateSubstitutesWarning(refreshedLines);
+
                 foreach (var vm in succeededVms)
                 {
                     var sw = vm.DiffLine.SwLine!;
@@ -445,6 +460,12 @@ namespace SwInventreeAddin.UI
                     result[pk] = part.Ipn;
             return result;
         }
+
+        private void UpdateSubstitutesWarning(IReadOnlyList<InventreeBomLine> serverLines) =>
+            SubstitutesWarning = serverLines.Any(l => l.SubstitutesOmitted)
+                ? "Substitute parts can't be shown: the API token's user needs 'Bills of Material' permission to view them. "
+                  + "An InvenTree admin can grant it to the user's group."
+                : string.Empty;
 
         // The .pen footer's post-load line: counts per BOM Diff State, with the
         // problem rows folded into one "need attention" figure.
