@@ -228,9 +228,11 @@ namespace SwInventreeAddin.InvenTree
 
         public async Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk)
         {
+            // API v433+ omits substitutes unless requested; older servers accept the flag.
             using var req = new HttpRequestMessage(HttpMethod.Get,
-                $"/api/bom/?part={assemblyPk}&limit=0");
+                $"/api/bom/?part={assemblyPk}&limit=0&substitutes=true");
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response, "view BOM lines");
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -244,7 +246,8 @@ namespace SwInventreeAddin.InvenTree
             var lines = new List<InventreeBomLine>();
             foreach (var el in array.EnumerateArray())
             {
-                bool hasSubs = el.TryGetProperty("substitutes", out var subs) &&
+                bool subsSent = el.TryGetProperty("substitutes", out var subs);
+                bool hasSubs = subsSent &&
                                subs.ValueKind == JsonValueKind.Array &&
                                subs.GetArrayLength() > 0;
 
@@ -259,6 +262,7 @@ namespace SwInventreeAddin.InvenTree
                     Optional = GetBool(el, "optional"),
                     Validated = GetBool(el, "validated"),
                     HasSubstitutes = hasSubs,
+                    SubstitutesOmitted = !subsSent,
                 });
             }
 
@@ -302,6 +306,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response, "add BOM lines");
             if (!response.IsSuccessStatusCode)
             {
                 var detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -331,6 +336,7 @@ namespace SwInventreeAddin.InvenTree
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            ThrowIfBomForbidden(response, "change BOM lines");
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException(
                     $"InvenTree API returned {(int)response.StatusCode} {response.StatusCode}");
@@ -384,6 +390,19 @@ namespace SwInventreeAddin.InvenTree
             var fileName = path.Substring(slash + 1);
             return directory.EndsWith("/static/img/", StringComparison.OrdinalIgnoreCase) &&
                    fileName.StartsWith("blank_image", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// InvenTree 1.4.0 (API v481) gave BOMs their own ruleset, "Bills of Material",
+        /// and no migration grants it. Viewing, adding and changing are separate grants,
+        /// so the message names the one that was refused.
+        /// </summary>
+        private static void ThrowIfBomForbidden(HttpResponseMessage response, string action)
+        {
+            if (response.StatusCode != System.Net.HttpStatusCode.Forbidden) return;
+            throw new HttpRequestException(
+                $"InvenTree refused (403 Forbidden): the API token's user needs 'Bills of Material' permission to {action}. " +
+                "An InvenTree admin can grant it to the user's group.");
         }
 
         private void LogImageDownloadFailure(string url, string reason, Exception? exception = null) =>

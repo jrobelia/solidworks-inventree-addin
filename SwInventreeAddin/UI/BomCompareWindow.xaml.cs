@@ -29,6 +29,11 @@ namespace SwInventreeAddin.UI
                     "Confirm BOM Push",
                     System.Windows.Forms.MessageBoxIcon.Question) == MessageDialogResult.Yes;
 
+            _vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(BomCompareViewModel.SubstitutesWarning)) ShowSubstitutesWarning();
+            };
+
             DataContext = _vm;
             AssemblyIpn.Text = assemblyIpn;
             AssemblyRevision.Text = assemblyRevision;
@@ -38,6 +43,14 @@ namespace SwInventreeAddin.UI
             AssemblyName.Text = partName;
 
             BomTableName.Text = string.IsNullOrEmpty(bomTableName) ? "" : $"BOM Table: {bomTableName}";
+        }
+
+        private void ShowSubstitutesWarning()
+        {
+            SubstitutesWarningBar.SetStatus(_vm.SubstitutesWarning, StatusSeverity.Warning);
+            SubstitutesWarningBar.Visibility = _vm.SubstitutesWarning.Length > 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         private async void Window_Loaded(object sender, RoutedEventArgs e)

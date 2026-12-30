@@ -325,6 +325,78 @@ namespace SwInventreeAddin.Tests
         }
 
         [Test]
+        public async Task LoadAsync_SubstitutesOmitted_WarnsWithThePermissionToGrant()
+        {
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { SubPartPk = 10, Quantity = 1, SubstitutesOmitted = true } };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.SubstitutesWarning, Does.Contain("'Bills of Material' permission"));
+        }
+
+        [Test]
+        public async Task LoadAsync_SubstitutesSent_HasNoWarning()
+        {
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { SubPartPk = 10, Quantity = 1 } };
+
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            Assert.That(vm.SubstitutesWarning, Is.Empty);
+        }
+
+        // A Push refreshes only the pushed rows, so the warning follows what is on screen.
+        [TestCase(true, false, true, TestName = "PushAsync_PermissionGrantedMeanwhile_KeepsWarningForUnpushedRows")]
+        [TestCase(false, false, false, TestName = "PushAsync_SubstitutesSent_HasNoWarning")]
+        [TestCase(false, true, true, TestName = "PushAsync_PushedRowComesBackWithoutSubstitutes_Warns")]
+        public async Task PushAsync_SubstitutesWarning(bool omittedAtLoad, bool omittedAfterPush, bool expected)
+        {
+            _bomService.LinesToReturn = new List<SwBomLine>
+            {
+                new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 1 },
+                new SwBomLine { Ipn = "B", SubPartPk = 20, Quantity = 1 },
+            };
+            _client.PartsByPkToReturn[20] = new InventreePart { Pk = 20, Ipn = "B" };
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+            {
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubstitutesOmitted = omittedAtLoad },
+            };
+            var vm = CreateVm();
+            await vm.LoadAsync();
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+            {
+                new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubstitutesOmitted = omittedAfterPush },
+                new InventreeBomLine { Pk = 2, SubPartPk = 20, SubPartIpn = "B", Quantity = 1, SubstitutesOmitted = omittedAfterPush },
+            };
+
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines.Single(l => l.State == BomDiffState.New).IsChecked = true;
+            await vm.PushAsync();
+
+            Assert.That(vm.SubstitutesWarning.Length > 0, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public async Task PushAsync_RefreshFails_KeepsSubstitutesWarning()
+        {
+            _bomService.LinesToReturn.Add(new SwBomLine { Ipn = "A", SubPartPk = 10, Quantity = 2 });
+            _client.BomLinesToReturn = new List<InventreeBomLine>
+                { new InventreeBomLine { Pk = 1, SubPartPk = 10, SubPartIpn = "A", Quantity = 1, SubstitutesOmitted = true } };
+            var vm = CreateVm();
+            await vm.LoadAsync();
+
+            _client.ThrowOnGetBom = true;
+            vm.ConfirmPush = (_, __) => true;
+            vm.Lines[0].IsChecked = true;
+            await vm.PushAsync();
+
+            Assert.That(vm.SubstitutesWarning, Is.Not.Empty);
+        }
+
+        [Test]
         public async Task LoadAsync_UnparsedQuantityRow_IsAmbiguousAndNotCheckable()
         {
             _bomService.LinesToReturn.Add(new SwBomLine

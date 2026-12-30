@@ -141,12 +141,73 @@ namespace SwInventreeAddin.Tests
             Assert.That(lines[0].HasSubstitutes, Is.False);
         }
 
+        // InvenTree 1.7.3 leaves the field out for a user without Bills of Material permission.
+        [TestCase("", true)]
+        [TestCase(@", ""substitutes"": []", false)]
+        public async Task GetBomAsync_SubstitutesOmitted_OnlyWhenFieldIsMissing(string field, bool expected)
+        {
+            var listJson = @"{ ""count"": 1, ""results"": [
+                { ""pk"": 2, ""sub_part"": 0, ""quantity"": 1.0" + field + @" }
+            ] }";
+
+            var lines = await CreateClient(new SingleStub(HttpStatusCode.OK, listJson)).GetBomAsync(1);
+
+            Assert.That(lines[0].SubstitutesOmitted, Is.EqualTo(expected));
+        }
+
         [Test]
         public async Task GetBomAsync_EmptyResults_ReturnsEmptyList()
         {
             var json = @"{ ""count"": 0, ""results"": [] }";
             var lines = await CreateClient(new SingleStub(HttpStatusCode.OK, json)).GetBomAsync(42);
             Assert.That(lines.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task GetBomAsync_RequestsSubstitutes()
+        {
+            // InvenTree API v433+ omits substitutes from the BOM list unless asked.
+            var stub = new RecordingStub(@"{ ""count"": 0, ""results"": [] }");
+
+            await CreateClient(stub).GetBomAsync(42);
+
+            Assert.That(stub.LastUri!.Query, Does.Contain("substitutes=true"));
+        }
+
+        [Test]
+        public void GetBomAsync_Forbidden_NamesMissingBomPermission()
+        {
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() => client.GetBomAsync(42));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to view BOM lines"));
+        }
+
+        [Test]
+        public void CreateBomLineAsync_Forbidden_NamesMissingBomPermission()
+        {
+            // A role can view BOMs yet lack add/change, so Push can fail on a BOM the add-in could read.
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.CreateBomLineAsync(42, 10, 1m, "", "", false, false));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to add BOM lines"));
+        }
+
+        [Test]
+        public void UpdateBomLineAsync_Forbidden_NamesMissingBomPermission()
+        {
+            var client = CreateClient(new SingleStub(HttpStatusCode.Forbidden,
+                @"{ ""detail"": ""You do not have permission to perform this action."" }"));
+
+            var ex = Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.UpdateBomLineAsync(5, 1m, "", "", false, false));
+
+            Assert.That(ex!.Message, Does.Contain("'Bills of Material' permission to change BOM lines"));
         }
 
         // ── UpdateBomLineAsync ─────────────────────────────────────────────────
