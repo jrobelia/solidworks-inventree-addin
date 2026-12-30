@@ -141,6 +141,20 @@ namespace SwInventreeAddin.Tests
             Assert.That(lines[0].HasSubstitutes, Is.False);
         }
 
+        // InvenTree 1.7.3 leaves the field out for a user without Bills of Material permission.
+        [TestCase("", true)]
+        [TestCase(@", ""substitutes"": []", false)]
+        public async Task GetBomAsync_SubstitutesOmitted_OnlyWhenFieldIsMissing(string field, bool expected)
+        {
+            var listJson = @"{ ""count"": 1, ""results"": [
+                { ""pk"": 2, ""sub_part"": 0, ""quantity"": 1.0" + field + @" }
+            ] }";
+
+            var lines = await CreateClient(new SingleStub(HttpStatusCode.OK, listJson)).GetBomAsync(1);
+
+            Assert.That(lines[0].SubstitutesOmitted, Is.EqualTo(expected));
+        }
+
         [Test]
         public async Task GetBomAsync_EmptyResults_ReturnsEmptyList()
         {

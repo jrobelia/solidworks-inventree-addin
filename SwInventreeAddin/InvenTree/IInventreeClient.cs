@@ -36,7 +36,7 @@ namespace SwInventreeAddin.InvenTree
         Task<InventreePart?> GetPartByPkAsync(int pk);
 
         /// <summary>Returns all BOM lines for the given assembly part PK.
-        /// Populates Validated and HasSubstitutes from the response.</summary>
+        /// Populates Validated, HasSubstitutes and SubstitutesOmitted from the response.</summary>
         Task<IReadOnlyList<InventreeBomLine>> GetBomAsync(int assemblyPk);
 
         /// <summary>Creates a new BOM line. Returns the server-assigned line PK.

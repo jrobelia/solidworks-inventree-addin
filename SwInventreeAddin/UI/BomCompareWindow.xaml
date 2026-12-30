@@ -2,6 +2,7 @@
     x:Class="SwInventreeAddin.UI.BomCompareWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:SwInventreeAddin.UI"
     Title="BOM Comparison"
     Width="1200" Height="620"
     WindowStartupLocation="Manual"
@@ -235,6 +236,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
@@ -611,8 +613,13 @@
                 </Grid>
             </Border>
 
+            <!-- Shown only when InvenTree withholds the substitute parts. -->
+            <ui:StatusBarControl x:Name="SubstitutesWarningBar" Grid.Row="5"
+                                 Margin="0,0,0,8"
+                                 Visibility="Collapsed"/>
+
             <!-- Footer -->
-            <Border Grid.Row="5" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+            <Border Grid.Row="6" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -115,7 +114,7 @@ namespace SwInventreeAddin.Tests.Capture
                     "Push revision \"B\" of CAP-100 (Bracket, Front) to InvenTree?\r\n\r\n" +
                     "The InvenTree revision will be updated to \"B\".",
                     "Push Revision")),
-            new Entry("BomCompareWindow", "loaded", CreateBomCompareWindow),
+            new Entry("BomCompareWindow", "loaded", () => CreateBomCompareWindow()),
             // A refused Push is the longest text the footer shows; the fix it names comes last.
             new Entry("BomCompareWindow", "push-refused", () =>
             {
@@ -127,6 +126,8 @@ namespace SwInventreeAddin.Tests.Capture
                 return window;
             }),
             new Entry("BomCompareWindow", "cut-length", CreateCutLengthBomCompareWindow),
+            // A token whose user may not view BOM data: InvenTree leaves the substitutes out.
+            new Entry("BomCompareWindow", "substitutes-hidden", () => CreateBomCompareWindow(substitutesOmitted: true)),
             // Sort glyphs on the column headers — the sorted column shows a
             // direction triangle. Only the header's sort direction is set:
             // driving a real data sort mid first-layout fights the render
@@ -251,7 +252,7 @@ namespace SwInventreeAddin.Tests.Capture
             return WrapTaskPaneView(pair, height);
         }
 
-        private static Window CreateBomCompareWindow()
+        private static Window CreateBomCompareWindow(bool substitutesOmitted = false)
         {
             var bomService = new StubAssemblyBomService
             {
@@ -279,6 +280,7 @@ namespace SwInventreeAddin.Tests.Capture
                     new InventreeBomLine { Pk = 15, SubPartPk = 106, SubPartIpn = "IT-006", SubPartRevision = "A", Quantity = 1, Reference = "MISMATCH" },
                 },
             };
+            foreach (var line in client.BomLinesToReturn) line.SubstitutesOmitted = substitutesOmitted;
             return CreateBomCompareWindow(bomService, client);
         }
 
@@ -328,7 +330,7 @@ namespace SwInventreeAddin.Tests.Capture
             };
             window.Loaded += (_, __) =>
             {
-                PumpUntilComplete(vm.LoadAsync());
+                DispatcherPump.UntilComplete(vm.LoadAsync());
                 window.Left = WindowCentering.HiddenLeft;
                 window.Top = WindowCentering.HiddenTop;
             };
@@ -355,21 +357,6 @@ namespace SwInventreeAddin.Tests.Capture
             var window = new CreatePartWindow();
             window.Initialise(vm);
             return window;
-        }
-
-        /// <summary>
-        /// Pumps the dispatcher until <paramref name="task"/> finishes, then
-        /// rethrows any fault. LoadAsync marshals its collection updates through
-        /// SynchronizationContext.Send — a nested frame delivers them while the
-        /// caller stays on the UI thread, so the surface is settled before the
-        /// capture snapshot.
-        /// </summary>
-        private static void PumpUntilComplete(Task task)
-        {
-            var frame = new DispatcherFrame();
-            _ = task.ContinueWith(_ => frame.Continue = false);
-            Dispatcher.PushFrame(frame);
-            task.GetAwaiter().GetResult();
         }
 
         private static Window CreateTaskPaneWindowWithConnectionFailure()

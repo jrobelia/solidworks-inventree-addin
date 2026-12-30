@@ -20,5 +20,8 @@ namespace SwInventreeAddin.Bom
         public bool Optional { get; set; }
         public bool Validated { get; set; }    // read from BOM line; never written by add-in
         public bool HasSubstitutes { get; set; }    // true when substitutes array is non-empty
+        // InvenTree leaves the field out when the token's user may not view BOM
+        // data, so HasSubstitutes == false says nothing on such a line.
+        public bool SubstitutesOmitted { get; set; }
     }
 }

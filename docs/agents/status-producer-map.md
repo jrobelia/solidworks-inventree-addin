@@ -109,6 +109,7 @@ ADR-0024's scope decision: every surface is a scoped projection of the one model
 | Settings footer bar | `SettingsViewModel.SetActionStatus` → `ActionStatusBar` | "Saving settings…", Apply/Save outcomes | Transient — footer scope; the Save outcome re-homes to the Task Pane under the save-outcome child |
 | Create Part dialog bar | `CreatePartViewModel.SetStatus` — 12 sites (`:284`, `:292`, `:297`, `:337`, `:364`, `:373`, `:387`, `:395`, `:410`, `:431`, `:445`, `:449`) | category loads, "Creating part…", IPN poll, validation and create errors; `:364` projects Mapping Health into the dialog | Transient — dialog scope |
 | BOM Compare bar | `BomCompareViewModel.StatusText` — 6 writes (`:165`, `:180`, `:196`, `:200`, `:209`, `:295`) | "Loading…", "Pushing selected lines…", per-line result summary | Transient — dialog scope |
+| BOM Compare substitutes bar | `BomCompareViewModel.SubstitutesWarning` → `SubstitutesWarningBar` | InvenTree withheld the substitute parts; hidden otherwise | Persistent — dialog scope |
 | Mapping editor bar | `MappingEditorViewModel.StatusMessage`/`StatusSeverity` | validation errors/warnings projected from the draft | Persistent — dialog scope |
 | Popups (`MessageDialog`, `PushRevisionConfirmDialog`, `BomTableMissingDialog`, `ImageCropWindow`) | — | none — popups own the critical tier (ADR-0024), outside the strip's lanes | — |
 

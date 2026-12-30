@@ -262,7 +262,8 @@ namespace SwInventreeAddin.InvenTree
             var lines = new List<InventreeBomLine>();
             foreach (var el in array.EnumerateArray())
             {
-                bool hasSubs = el.TryGetProperty("substitutes", out var subs) &&
+                bool subsSent = el.TryGetProperty("substitutes", out var subs);
+                bool hasSubs = subsSent &&
                                subs.ValueKind == JsonValueKind.Array &&
                                subs.GetArrayLength() > 0;
 
@@ -279,6 +280,7 @@ namespace SwInventreeAddin.InvenTree
                     Optional = GetBool(el, "optional"),
                     Validated = GetBool(el, "validated"),
                     HasSubstitutes = hasSubs,
+                    SubstitutesOmitted = !subsSent,
                 });
             }
 
