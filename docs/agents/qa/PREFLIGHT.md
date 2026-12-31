@@ -1,6 +1,6 @@
 # Preflight Procedure
 
-Run this before the GUI test pass.
+Run this before the GUI test pass. Run every command from the QA worktree root (`qa.md` `## Where it runs`): the main folder has the same files, so a command run there passes on the wrong build.
 
 ## 1. Verify the registered add-in path
 
@@ -10,7 +10,7 @@ Check this first, so any re-registration is raised with the user at the start ra
 reg query "HKLM\SOFTWARE\Classes\CLSID\{7C3E9A2F-4B61-4D8F-A2E5-1F6C9B3D8E47}\InprocServer32" /s
 ```
 
-Check the `CodeBase` value. It must point to the QA worktree's (`qa.md` `## Where it runs`) `SwInventreeAddin\bin\Debug\net48\SwInventreeAddin.dll`. If it points to `C:\Program Files\SwInventreeAddin\SwInventreeAddin.DLL`, the installer ran since the last dev registration; if the key is missing, nothing is registered. Both need step 2.
+Check the `CodeBase` value. It must point to the QA worktree's `SwInventreeAddin\bin\Debug\net48\SwInventreeAddin.dll`. If it points to `C:\Program Files\SwInventreeAddin\SwInventreeAddin.DLL`, the installer ran since the last dev registration; if the key is missing, nothing is registered. Both need step 2.
 
 Ignore the `Assembly` version in the registry — it is the version that was registered at install time and does not need to match the current build.
 
@@ -25,7 +25,7 @@ Re-register only when:
 - The add-in fails to load in SolidWorks,
 - The user explicitly asks to re-register.
 
-When re-registration is needed, tell the user now. It runs after the build (step 4), because `DevRegister.ps1` needs the built DLL. Run it as Administrator from the QA worktree root:
+When re-registration is needed, tell the user now. It runs after the build (step 4), because `DevRegister.ps1` needs the built DLL. Run it as Administrator:
 
 ```powershell
 Start-Process PowerShell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Get-Location)\DevRegister.ps1`"" -Verb RunAs -Wait
