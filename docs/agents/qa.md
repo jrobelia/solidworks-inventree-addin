@@ -4,7 +4,7 @@ Extends `/workflow:qa` with this repo's setup and steps. Templates live in [qa/]
 
 ## Where it runs
 
-QA that needs a build or SolidWorks runs on Jon's computer (default folder `C:\SoftwareProjects\Solidworks Inventree Add-In`), in the fixed QA worktree `C:\SoftwareProjects\sw-inventree-qa`: check out the PR's head there with `git checkout --detach <commit>` (if the folder is missing, create it once with `git worktree add --detach`). SolidWorks loads the add-in from the registered path, and a dev registration lasts until Jon runs the installer, so this one folder is registered once and every later QA reuses it. It is a standing worktree, not a PR's: after a merge, keep it and detach its HEAD instead of removing it. Code changes run in cloud threads.
+QA that needs a build or SolidWorks runs on Jon's computer (default folder `C:\SoftwareProjects\Solidworks Inventree Add-In`), in one shared QA worktree inside that folder, `.scratch\qa-build`: check out the commit under test there with `git checkout --detach <commit>`, the PR's head or a branch that combines several PRs (if the folder is missing, create it once with `git worktree add --detach .scratch\qa-build <commit>`). SolidWorks loads the add-in from the registered path, and a dev registration lasts until Jon runs the installer, so this one folder is registered once and every later QA reuses it. After a merge it stays (`AGENTS.md` Overrides). Code changes run in cloud threads.
 
 ## Size the walk (step 3)
 
