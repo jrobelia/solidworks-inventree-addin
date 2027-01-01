@@ -19,7 +19,7 @@ A surface already in the window-capture catalog renders with one test command (`
 
 ## Creating a temporary WPF harness for a dialog
 
-1. Create a new temporary .NET Framework 4.8 WPF executable outside the repo, e.g. `C:\Temp\AddinDialogHarness`.
+1. Create a new temporary .NET Framework 4.8 WPF executable in the gitignored `.scratch\<task>-harness\` of the checkout under test, such as `.scratch\issue-395-harness\`.
 2. Add a `ProjectReference` to `SwInventreeAddin/SwInventreeAddin.csproj` (not the compiled DLL) so transitive dependencies flow.
 3. Implement minimal stubs of `IInventreeClient` and `IDocumentPropertyService` (and `IPropertyMappingProvider` / `IViewportCaptureService` if needed). Return empty lists/safe defaults so the viewmodel can initialize.
 4. In `Program.Main`, mark the thread `[STAThread]`, create the WPF `Application` or use `Window.ShowDialog()`, construct the viewmodel with the desired constructor arguments, call the window's `Initialise` method (for `CreatePartWindow`), and show it.
@@ -158,6 +158,13 @@ taskPane.Arrange(new Rect(0, 0, width, height));
 var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
 bmp.Render(taskPane);
 ```
+
+## Ending a run
+
+A run ends when every state you set out to check has a recorded result and nothing waits for a recheck or for the user's answer. A prototype's run ends when the user has picked or rejected it. Then:
+
+1. Keep what later work needs: pictures that a PR or a QA finding uses go to `.scratch\qa\pr-<numbers>\` in the main folder (`docs/agents/qa.md` `## Where it runs`), and a prototype's source goes to its throwaway branch as `/mattpocock-skills:prototype` says (force-add only the source files, because `.scratch` is ignored).
+2. Exit the harness process, then delete this run's harness folder.
 
 ## What this proves and what it does not
 

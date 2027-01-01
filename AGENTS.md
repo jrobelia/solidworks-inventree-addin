@@ -9,7 +9,7 @@ A C# WPF add-in for SolidWorks that bridges parts and assemblies to an InvenTree
 
 ## Overrides
 
-None.
+- `/workflow:core` After a merge, step 1: the shared QA worktree `.scratch\qa\build` stays. SolidWorks loads the add-in from it, see [qa.md](docs/agents/qa.md) `## Where it runs`.
 
 ## Where to look next
 
